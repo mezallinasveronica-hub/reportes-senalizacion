@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" version="1.1" width="72.47998" height="93.958988" viewBox="0 0 72.47998 93.958988">
+<defs>
+<clipPath id="clip_1">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M510.93824 663.041H583.4182V757H510.93824Z" clip-rule="evenodd"/>
+</clipPath>
+<clipPath id="clip_2">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_3">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_4">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_5">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_6">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_7">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_8">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_9">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_10">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_11">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_12">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_13">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_14">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_15">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_16">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_17">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_18">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_19">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+<clipPath id="clip_20">
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M36 69.069H582.418V756H36Z"/>
+</clipPath>
+</defs>
+<g clip-path="url(#clip_1)">
+<g clip-path="url(#clip_2)">
+<path transform="matrix(1,0,0,-1,5.619995,1)" d="M0 0H61.241C63.781 0 65.86-2.078 65.86-4.62V-87.339C65.86-89.879 63.781-91.959 61.241-91.959H0C-2.542-91.959-4.62-89.879-4.62-87.339V-4.62C-4.62-2.078-2.542 0 0 0" fill="#3c5b7a" fill-rule="evenodd"/>
+<path transform="matrix(1,0,0,-1,-510.93824,757)" d="M519.409 747.791H574.947V693.235H519.409Z" fill="#ffffff" fill-rule="evenodd"/>
+<path transform="matrix(1,0,0,-1,22.447754,53.99182)" d="M0 0 11.692-4.387C21.281-2.332 27.452 .044 36.104 1.593V10.626L10.316 11.211C7.287 10.497 7.645 6.581 9.423 6.224 10.85 5.868 16.904 5.69 17.973 4.977 15.169 4.064 12.551 2.968 10.155 1.647 8 2.762 5.942 3.101 3.788 3.521 2.567 5.088 1.418 6.244-.344 7.268-.777 12.603-7.314 12.839-6.424 9.455Z" fill="#373435" fill-rule="evenodd"/>
+<path transform="matrix(1,0,0,-1,25.65155,32.49408)" d="M0 0C1.842-4.387 2.628-5.961 2.628-7.408 2.628-8.856 1.448-10.035 0-10.035-1.454-10.035-2.634-8.856-2.634-7.408-1.955-4.498-2.224-5.946 0 0" fill="#373435" fill-rule="evenodd"/>
+<path transform="matrix(1,0,0,-1,13.927185,20.575806)" d="M0 0V5.956C14.307 6.484 15.598-.843 16.506-6.591 17.825-9.655 17.558-10.657 15.899-10.646L8.856-10.634C7.535-10.255 8.525-7.939 8.888-6.648 9.937-2.916 7.61 .745 0 0" fill="#373435" fill-rule="evenodd"/>
+</g>
+<g clip-path="url(#clip_3)">
+</g>
+<g clip-path="url(#clip_4)">
+</g>
+<g clip-path="url(#clip_5)">
+</g>
+<g clip-path="url(#clip_6)">
+</g>
+<g clip-path="url(#clip_7)">
+</g>
+<g clip-path="url(#clip_8)">
+</g>
+<g clip-path="url(#clip_9)">
+</g>
+<g clip-path="url(#clip_10)">
+</g>
+<g clip-path="url(#clip_11)">
+</g>
+<g clip-path="url(#clip_12)">
+</g>
+<g clip-path="url(#clip_13)">
+</g>
+<g clip-path="url(#clip_14)">
+</g>
+<g clip-path="url(#clip_15)">
+</g>
+<g clip-path="url(#clip_16)">
+</g>
+<g clip-path="url(#clip_17)">
+</g>
+<g clip-path="url(#clip_18)">
+</g>
+<g clip-path="url(#clip_19)">
+</g>
+<g clip-path="url(#clip_20)">
+</g>
+</g>
+</svg>

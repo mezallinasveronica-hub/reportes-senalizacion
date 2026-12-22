@@ -3,194 +3,1735 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Informe de intervenciones</title>
-<link rel="stylesheet" href="https://js.arcgis.com/4.31/esri/themes/light/main.css">
-<script src="https://js.arcgis.com/4.31/"></script>
+<title>Reportes de señalización — CI2 Soluciones</title>
+<!-- Librerías que no son AMD ANTES de la API de ArcGIS (si van después, el cargador da "multipleDefine") -->
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.12/build/pdfmake.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdfmake@0.2.12/build/vfs_fonts.js"></script>
+<link rel="stylesheet" href="https://js.arcgis.com/4.32/esri/themes/light/main.css">
+<script src="simbologia/motor_qgis.js"></script>
+<script src="https://js.arcgis.com/4.32/"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Arimo:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
-  :root { --tinta:#111827; --gris:#6b7280; --linea:#e5e7eb; --fondo:#f3f4f6; --azul:#1F4E78;
-          --bueno:#1FAA2E; --regular:#FF8C00; --malo:#E00000; }
-  * { box-sizing:border-box; }
-  body { margin:0; background:#d1d5db; color:var(--tinta); font-family:Arial, Helvetica, sans-serif; }
-  .panel { background:#1f2937; color:#fff; padding:10px 16px; display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-  .panel select, .panel input { padding:6px 8px; border-radius:6px; border:0; font-size:14px; }
-  .panel button { padding:7px 14px; border:0; border-radius:6px; background:#2563eb; color:#fff; font-weight:bold; cursor:pointer; }
-  .panel button.sec { background:#4b5563; }
-  .panel .estado { margin-left:auto; font-size:12px; opacity:.85; }
-  .hoja { width:8.5in; min-height:11in; margin:18px auto; background:#fff; padding:0.5in 0.55in; box-shadow:0 2px 12px rgba(0,0,0,.25); }
-  .vacio { color:var(--gris); text-align:center; padding-top:3in; }
-  .cab { background:var(--azul); color:#fff; border-radius:10px; padding:14px 18px; display:flex; justify-content:space-between; align-items:flex-end; }
-  .cab h1 { margin:0; font-size:20px; } .cab .sub { font-size:12px; opacity:.9; margin-top:4px; }
-  .cab .der { text-align:right; font-size:11px; opacity:.9; }
-  h2 { font-size:13px; margin:18px 0 6px; padding:6px 10px; border-radius:6px; background:#e0ecf7; color:var(--azul); }
-  .tarjetas { display:flex; gap:8px; margin-top:12px; }
-  .tarjeta { flex:1; border:1px solid var(--linea); border-top:4px solid var(--azul); border-radius:8px; padding:8px 10px; }
-  .tarjeta .t { font-size:10px; color:var(--gris); text-transform:uppercase; } .tarjeta .v { font-size:22px; font-weight:bold; }
-  .barras .fila { display:flex; align-items:center; gap:6px; font-size:11px; margin:3px 0; }
-  .barras .nom { width:110px; } .barras .b { height:10px; border-radius:5px; }
-  table { width:100%; border-collapse:collapse; font-size:10.5px; }
-  th { background:var(--fondo); text-align:left; padding:5px 6px; border-bottom:2px solid #cbd5e1; }
-  td { padding:5px 6px; border-bottom:1px solid var(--linea); vertical-align:top; }
-  .chip { display:inline-block; border-radius:10px; padding:1px 7px; color:#fff; font-weight:bold; font-size:10px; }
-  .est { font-weight:bold; }
-  .alerta { border:1px solid #fca5a5; background:#fef2f2; border-radius:8px; padding:8px 12px; font-size:11.5px; margin-top:10px; }
-  .alerta b { color:#b91c1c; }
-  .ok { border:1px solid #86efac; background:#f0fdf4; border-radius:8px; padding:8px 12px; font-size:11.5px; margin-top:10px; color:#166534; }
-  .fotos { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; }
-  .foto { border:1px solid var(--linea); border-radius:8px; overflow:hidden; break-inside:avoid; }
-  .foto img { width:100%; height:1.7in; object-fit:cover; display:block; }
-  .foto .pie { font-size:9.5px; padding:4px 6px; color:var(--gris); }
-  .pie-doc { margin-top:20px; padding-top:6px; border-top:1px solid var(--linea); font-size:9.5px; color:var(--gris); display:flex; justify-content:space-between; }
-  @page { size: letter; margin: 0.4in; }
-  @media print {
-    body { background:#fff; } .panel { display:none; }
-    .hoja { width:auto; min-height:auto; margin:0; padding:0; box-shadow:none; }
-    h2 { break-after:avoid; } tr { break-inside:avoid; }
-    * { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  }
+  /* 2026-12-17 (ella: "parece de Claude"): estilo institucional CI2 + ingeniería. Colores medidos del logo (petróleo
+     #006b63, verde oscuro #00503a, verde agua #00a890, cian #00b8b8), grises neutros, sin pasteles ni degradados.
+     Títulos Montserrat; texto Arimo (mismas medidas que Arial, la letra de los formatos CI2).
+     2026-12-18 (ella: "la página de CI2 maneja una estética más orgánica"): se toma la línea de ci2soluciones.com —
+     títulos Bebas Neue en dos tonos (antetítulo #006c67 + título gris #6d6e71), bandas con degradado #00ae90 -> #006c67,
+     divisor que se desvanece y la silueta de ciudad (ci2-ciudad.png, de la web) muy tenue de fondo. Texto sigue en Arimo. */
+  :root { --ci2:#006b63; --ci2-osc:#00503a; --menta:#00a890; --cian:#00b8b8; --texto:#2b2f2e; --suave:#6b7372;
+          --linea:#d3d8d7; --gris:#f2f5f4; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Arimo, Arial, sans-serif; color:var(--texto); min-height:100vh; background:#e9edec; }
+  body::before { content:""; position:fixed; inset:0; background:url("ci2-ciudad.png") no-repeat center bottom / 100% auto;
+                 opacity:.07; pointer-events:none; z-index:0; }
+  .tit, h1, h2, h3, .etq, .kpi b, th, .seg button, .btn, .anio, .mes { font-family: Montserrat, Arial, sans-serif; }
+  .barra { position:sticky; top:0; z-index:20; display:flex; flex-wrap:wrap; gap:14px; align-items:center; padding:10px 22px;
+           background:#fff; border-bottom:4px solid; border-image:linear-gradient(90deg, #00ae90, #006c67) 1; box-shadow:0 1px 6px rgba(0,0,0,.06); }
+  .barra .logo { height:38px; }
+  .seg { display:inline-flex; border:1px solid var(--ci2); border-radius:4px; overflow:hidden; }
+  .seg button { border:0; background:#fff; padding:7px 14px; font-size:12.5px; font-weight:600; color:var(--ci2); cursor:pointer; }
+  .seg button.on { background:var(--ci2); color:#fff; }
+  .acciones { margin-left:auto; display:flex; gap:8px; align-items:center; }
+  .btn { border:0; border-radius:4px; padding:8px 16px; font-size:12.5px; cursor:pointer; font-weight:700; letter-spacing:.02em;
+         background:var(--ci2); color:#fff; }
+  .btn:hover { background:var(--ci2-osc); }
+  .btn.sec { background:#fff; color:var(--ci2); border:1px solid var(--ci2); margin-top:0; }   /* 2026-12-18: heredaba el margin-top de .sec (sección) y bajaba los botones */
+  /* botones como los de ci2soluciones.com: Bebas Neue, planos */
+  .btn, .seg button { font-family:"Bebas Neue", Montserrat, Arial, sans-serif; font-weight:400; font-size:18px; letter-spacing:.06em; line-height:1; padding:9px 16px 8px; border-radius:2px; }
+  .btn:not(.sec) { background:linear-gradient(90deg, #00ae90, #006c67); }
+  .btn:not(.sec):hover { background:#006c67; }
+  .btn:disabled { opacity:.4; cursor:default; }
+  .estado { font-size:12px; color:var(--suave); max-width:260px; }
+  .panel { position:relative; z-index:1; max-width:1120px; margin:16px auto 0; display:grid; grid-template-columns: 1fr auto; gap:20px;
+           background:#fff; border:1px solid var(--linea); border-top:4px solid var(--ci2); border-radius:4px; padding:16px 20px; }
+  .anio { display:flex; align-items:center; gap:10px; font-size:19px; font-weight:700; color:var(--ci2-osc); margin-bottom:10px; }
+  .anio button { border:1px solid var(--linea); background:#fff; color:var(--ci2); width:28px; height:28px; border-radius:4px; cursor:pointer; font-size:15px; }
+  .meses { display:grid; grid-template-columns: repeat(6, 1fr); gap:6px; }
+  .mes { position:relative; border:1px solid var(--linea); background:#fff; border-radius:4px; padding:8px 6px 6px; text-align:center;
+         cursor:pointer; font-size:12.5px; font-weight:600; color:var(--texto); transition: all .12s; }
+  .mes:hover { border-color:var(--ci2); }
+  .mes small { display:block; font-family:Arimo, Arial, sans-serif; font-weight:400; font-size:10px; color:var(--suave); margin-top:2px; }
+  .mes.con { border-left:3px solid var(--menta); }
+  .mes.con small { color:var(--ci2); font-weight:700; }
+  .mes.on { background:var(--ci2); color:#fff; border-color:var(--ci2); }
+  .mes.on small { color:rgba(255,255,255,.85); }
+  .rad { display:none; }
+  .rad input { width:100%; padding:9px 12px; border-radius:4px; border:1px solid var(--linea); font-size:14px; font-family:inherit; }
+  .rad .lista { margin-top:8px; max-height:190px; overflow:auto; display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; }
+  .rad .item { border:1px solid var(--linea); border-left:3px solid var(--menta); border-radius:4px; padding:7px 10px; cursor:pointer; font-size:12px; background:#fff; }
+  .rad .item b { display:block; font-size:13px; color:var(--ci2-osc); font-family:Montserrat, Arial, sans-serif; }
+  .rad .item.on { background:var(--ci2); color:#fff; }
+  .rad .item.on b { color:#fff; }
+  .lado { display:flex; flex-direction:column; gap:8px; min-width:240px; }
+  .lado label { font-size:11px; color:var(--suave); text-transform:uppercase; letter-spacing:.06em; font-weight:700; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { border:1px solid var(--linea); border-radius:4px; padding:5px 10px; font-size:12px; cursor:pointer; background:#fff; color:var(--texto); }
+  .chip.on { background:var(--ci2); border-color:var(--ci2); color:#fff; font-weight:700; }
+  .hoja { position:relative; z-index:1; max-width:1120px; margin:16px auto 40px; background:#fff; border:1px solid var(--linea); border-radius:4px;
+          padding:34px 42px; overflow:hidden; }
+  .hoja::after { content:""; position:absolute; right:-50px; top:-30px; width:380px; height:280px; background:url("ci2-ondas.png") no-repeat center/contain; opacity:.05; pointer-events:none; }
+  .vacio { color:var(--suave); text-align:center; padding:70px 0; }
+  .calidad { margin:14px 0 6px; padding:12px 14px; border:1px solid #e0b4ad; border-left:5px solid #c0392b; background:#fff; border-radius:3px; }
+  .calidad.ok { border-color:#b9d8cf; border-left-color:var(--menta); color:var(--ci2-osc); }
+  .calidad.aviso { border-color:#e8d6a6; border-left-color:#d4a017; }
+  .calidad .cq-tit { font-family:Montserrat, Arial, sans-serif; font-weight:700; color:#c0392b; font-size:14px; margin-bottom:8px; }
+  .calidad .cq-chips { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:6px; }
+  .calidad .cq-chips span { font-size:11px; padding:3px 8px; border:1px solid var(--linea); border-radius:3px; background:var(--gris); }
+  .calidad table { font-size:11px; }
+  .calidad h3 { color:#c0392b; }
+  .cab { display:flex; justify-content:space-between; align-items:center; gap:20px; padding:18px 22px; margin:-4px -4px 0; color:#fff; border-radius:3px;
+         background:linear-gradient(121deg, #006c67 49%, #00ae90 100%); }
+  .cab h1, .cab .etq, .cab .sub { color:#fff; }
+  .cab img { filter: brightness(0) invert(1); }
+  .cab img { height:54px; }
+  .etq { color:#006c67; font-family:"Bebas Neue", Montserrat, Arial, sans-serif; font-size:18px; letter-spacing:.05em; font-weight:400; text-transform:uppercase; line-height:1; }
+  /* 2026-12-18 (ella): títulos con la letra de la página web de CI2 (Bebas Neue); el texto sigue en Arimo */
+  h1 { margin:4px 0 6px; font-family:"Bebas Neue", Montserrat, Arial, sans-serif; font-size:36px; font-weight:400; letter-spacing:.03em; line-height:1; color:#6d6e71; text-transform:uppercase; }
+  .sub { font-size:13px; color:var(--suave); }
+  .sec { margin-top:34px; }
+  .sec h2 { margin:2px 0 0; font-family:"Bebas Neue", Montserrat, Arial, sans-serif; font-size:22px; font-weight:400; letter-spacing:.04em; text-transform:uppercase; color:#6d6e71; font-size:34px; line-height:1; }
+  .num { color:#00ae90; margin-right:10px; }
+  .raya { display:block; height:3px; margin:8px 0 16px; background:linear-gradient(90deg, #006c67 0%, #00ae90 35%, rgba(0,174,144,0) 100%); }
+  h3 { font-size:11.5px; letter-spacing:.08em; text-transform:uppercase; margin:20px 0 8px; color:var(--ci2-osc); font-weight:700; border-bottom:1px solid var(--linea); padding-bottom:4px; }
+  .kpis { display:grid; grid-template-columns: repeat(4, 1fr); gap:10px; margin-top:12px; }
+  .kpi { border:0; border-radius:2px; padding:10px 14px; background:var(--gris); }
+  .kpi b { display:block; font-size:28px; font-weight:800; color:var(--ci2-osc); }
+  .kpi span { font-size:10.5px; color:var(--suave); text-transform:uppercase; letter-spacing:.07em; font-weight:700; }
+  /* histogramas: color de la operación CON transparencia y borde sólido */
+  .barras { display:grid; grid-template-columns: 210px 1fr 40px; gap:6px 10px; align-items:center; font-size:12.5px; }
+  .barras .b { height:15px; border-radius:2px; }   /* ella: transparencia en el relleno, SIN borde */
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th { text-align:center; font-weight:700; color:#fff; background:var(--ci2); padding:7px 6px; font-size:10px; text-transform:uppercase; letter-spacing:.04em; border:1px solid var(--ci2); }
+  td { border:1px solid var(--linea); padding:5px 6px; vertical-align:top; }
+  tr:nth-child(even) td { background:#f4f6f6; }
+  tr.total td { font-weight:700; background:#e3e9e8; }
+  .formato { display:flex; justify-content:space-between; font-size:11px; color:var(--suave); margin:4px 0 8px; }
+  #mapa { height:460px; border:1px solid var(--linea); }
+  .leyenda { display:flex; flex-wrap:wrap; gap:10px 18px; font-size:12px; margin-top:10px; }
+  .leyenda i { display:inline-block; width:12px; height:12px; border-radius:2px; margin-right:5px; vertical-align:-1px; border:1px solid rgba(0,0,0,.25); }
+  .fotos { display:grid; grid-template-columns: 1fr 1fr; gap:14px; }
+  .foto { border:1px solid var(--linea); border-top:3px solid var(--ci2); border-radius:2px; padding:10px; background:#fff; }
+  .foto .par { display:grid; grid-template-columns: 1fr 1fr; gap:6px; }
+  .foto img { width:100%; height:150px; object-fit:cover; background:var(--gris); }
+  .foto .pie { font-size:10px; color:#fff; background:var(--ci2); text-align:center; letter-spacing:.12em; font-weight:700; font-family:Montserrat, Arial, sans-serif; }
+  .foto .txt { font-size:12px; margin-top:6px; }
+  .acc { display:inline-block; padding:1px 7px; border-radius:2px; color:#fff; font-size:10px; font-weight:700; }
+
+  /* 2026-12-18 (ella: "los botones son poco orgánicos"): formas redondeadas, sombras suaves y transiciones; íconos de línea por familia */
+  .btn, .seg, .chip, .rad input, #sector, .rad .item, .mes, .anio button { transition: background .25s ease, color .25s ease, box-shadow .25s ease, transform .2s ease, border-color .25s ease; }
+  .btn { border-radius:999px; padding:10px 20px 9px; box-shadow:0 2px 8px rgba(0,108,103,.18); }
+  .btn:not(:disabled):hover { transform:translateY(-1px); box-shadow:0 6px 16px rgba(0,108,103,.25); }
+  .btn.sec { box-shadow:none; }
+  .seg { border-radius:999px; border-color:#00ae90; }
+  .seg button { padding:9px 18px 8px; border-radius:0; }
+  .seg button.on { background:linear-gradient(90deg, #00ae90, #006c67); }
+  .panel, .hoja { border-radius:18px; box-shadow:0 8px 28px rgba(0,80,58,.07); border-color:#e1e7e6; }
+  .panel { border-top:0; background:linear-gradient(#fff, #fff) padding-box, linear-gradient(90deg, #00ae90, #006c67) border-box; border-top:4px solid transparent; }
+  .cab { border-radius:14px; }
+  .chips { gap:7px; }
+  .chip { display:inline-flex; align-items:center; gap:6px; border-radius:999px; padding:6px 14px 6px 11px; border-color:#cfe1dd; }
+  .chip:hover { border-color:#00ae90; color:#006c67; background:#f1faf7; }
+  .chip.on { background:linear-gradient(90deg, #00ae90, #006c67); border-color:transparent; box-shadow:0 3px 10px rgba(0,108,103,.22); }
+  .chip.on:hover { color:#fff; }
+  .chip .ico { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; flex:none; }
+  .rad input, #sector { border-radius:999px !important; padding-left:16px !important; }
+  .rad input:focus, #sector:focus { outline:none; border-color:#00ae90 !important; box-shadow:0 0 0 3px rgba(0,174,144,.15); }
+  .rad .item { border-radius:12px; border-left-width:1px; border-color:#dbe7e4; position:relative; overflow:hidden; padding-left:14px; }
+  .rad .item::before { content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:linear-gradient(#00ae90, #006c67); }
+  .rad .item:hover { box-shadow:0 4px 14px rgba(0,108,103,.12); transform:translateY(-1px); }
+  .rad .item.on { background:linear-gradient(121deg, #006c67 40%, #00ae90 100%); }
+  .mes { border-radius:12px; }
+  .anio button { border-radius:999px; }
+  .kpi { border-radius:14px; }
+
+  /* 2026-12-18 (ella: "debes hacer que esto sea más simple de entender en la página"): aviso de entrega del PDF/Excel.
+     Chrome bloquea las descargas que no salen de un clic (el PDF tarda); por eso al terminar se muestra un botón para guardarlo. */
+  .entrega { position:fixed; right:24px; bottom:24px; z-index:50; width:380px; background:#fff; border-radius:18px; padding:18px 20px 16px;
+             box-shadow:0 16px 40px rgba(0,60,50,.22); border-top:5px solid #00ae90; font-family:Arimo, Arial, sans-serif; animation:sube .3s ease; }
+  @keyframes sube { from { transform:translateY(20px); opacity:0; } to { transform:none; opacity:1; } }
+  .entrega .tt { font-family:"Bebas Neue", Montserrat, Arial, sans-serif; font-size:26px; color:#006c67; line-height:1; letter-spacing:.03em; }
+  .entrega .tx { font-size:13px; color:#4a5251; margin:8px 0 14px; line-height:1.45; }
+  .entrega .tx b { color:#2b2f2e; }
+  .entrega .tx b.nom { word-break:break-all; }
+  .entrega .acc { display:flex; gap:8px; flex-wrap:wrap; }
+  .entrega .acc a, .entrega .acc button { text-decoration:none; }
+  .entrega .x { position:absolute; top:10px; right:12px; border:0; background:none; font-size:20px; color:#8a9493; cursor:pointer; }
+  .entrega .gira { display:inline-block; width:18px; height:18px; border:3px solid #cfe8dc; border-top-color:#00ae90; border-radius:50%; animation:gira .8s linear infinite; vertical-align:-3px; margin-right:8px; }
+  @keyframes gira { to { transform:rotate(360deg); } }
 </style>
 </head>
 <body>
-<div class="panel">
-  <b>Informe de intervenciones (PRUEBA)</b>
-  <select id="modo"><option value="mes">Mensual</option><option value="radicado">Por radicado</option></select>
-  <input id="valor" placeholder="2026-10">
-  <label style="font-size:12px;"><input type="checkbox" id="altas"> incluir altas automáticas</label>
-  <button id="generar">Generar</button>
-  <button id="imprimir" class="sec">Imprimir / PDF</button>
-  <span class="estado" id="estado">Iniciando…</span>
+<div class="barra">
+  <img class="logo" src="ci2-logo.png" alt="CI2">
+  <div class="seg" id="modoSeg"><button data-v="mes" class="on">Mensual</button><button data-v="radicado">Por radicado</button></div>
+  <div class="acciones">
+    <span class="estado" id="estado">Iniciando…</span>
+    <button class="btn sec" id="entrar" style="display:none">Iniciar sesión</button>
+    <button class="btn" id="generar" disabled>Generar</button>
+    <button class="btn sec" id="pdf" disabled>Descargar PDF</button>
+    <button class="btn sec" id="excel" disabled>Descargar Excel</button>
+  </div>
 </div>
-<div class="hoja" id="hoja"><div class="vacio">Inicia sesión y genera un informe.</div></div>
+
+<div class="panel">
+  <div>
+    <div class="mesesBox" id="mesesBox">
+      <div class="anio"><button id="anioMenos">‹</button><span id="anio">2026</span><button id="anioMas">›</button></div>
+      <div class="meses" id="meses"></div>
+    </div>
+    <div class="rad" id="radBox">
+      <input id="buscaRad" placeholder="Buscar radicado (ej. SAL-1284-2026)…">
+      <div class="lista" id="listaRad"></div>
+    </div>
+  </div>
+  <div class="lado">
+    <label>Familia</label>
+    <div class="chips" id="familias">
+      <span class="chip on" data-v=""><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>Todas</span><span class="chip" data-v="10" title="Señalización vertical"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8 19.2 10 12 17.2 4.8 10Z"/><path d="M12 17.2V22"/><path d="M9 22h6"/></svg>Vertical</span>
+      <span class="chip" data-v="11,12,13" title="Demarcación horizontal"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21 8.5 3"/><path d="M19 21 15.5 3"/><path d="M12 4v3"/><path d="M12 10.5v3"/><path d="M12 17v3.5"/></svg>Demarcación</span><span class="chip" data-v="14,15" title="Contención vehicular"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 8.5c3 0 3 3 6.3 3s3.3-3 6.4-3 3.3 3 6.3 3"/><path d="M2.5 12.5c3 0 3 3 6.3 3s3.3-3 6.4-3 3.3 3 6.3 3"/><path d="M5.5 10v11"/><path d="M12 10v11"/><path d="M18.5 10v11"/></svg>Contención</span>
+    </div>
+    <label id="sectorLbl">Barrio o sector del informe por radicado (sale en la portada y los formatos)</label>
+    <input id="sector" placeholder="Mensual: Santa Marta · por radicado: el barrio" style="padding:7px 10px;border-radius:8px;border:1px solid var(--linea);font-size:13px;background:rgba(255,255,255,.85)">
+    <div class="chips" style="display:none"><button class="btn sec" id="listaQgis" disabled style="padding:5px 10px">Lista para QGIS</button><button class="btn sec" id="cargarQgis" disabled style="padding:5px 10px">Cargar planos QGIS</button></div>
+    <input type="file" id="archivosQgis" accept=".png,.jpg,.jpeg" multiple style="display:none">
+    <label>Visitas de inventario</label>
+    <div class="chips" id="invChips"><span class="chip on" data-v="0">No incluir</span><span class="chip" data-v="1">Incluir</span></div>
+  </div>
+</div>
+
+<div id="planosMapa" style="position:fixed;left:-4000px;top:0;width:1600px;height:900px"></div>
+<div id="figMapa" style="position:fixed;left:-6000px;top:0;width:1400px;height:1800px"></div>
+<div class="hoja" id="hoja"><div class="vacio">Escoja el mes o el radicado y pulse <b>Generar</b>.</div></div>
 
 <script>
+// =============================================================== CONFIGURACIÓN (cambiar de portal = cambiar aquí)
 const CONFIG = {
   portal: "https://ansv-hub.maps.arcgis.com",
   appId: "d1sM8WLdTQfAviHO",
-  servicio: "https://services6.arcgis.com/lbes5la6zMXAtp73/arcgis/rest/services/PRUEBA_Senalizacion_Vertical/FeatureServer",
-  capa: 0, tabla: 1,
-  titulo: "Señalización vertical — Santa Marta",
+  servicio: "https://services6.arcgis.com/lbes5la6zMXAtp73/arcgis/rest/services/Senalizacion_Vial_SM/FeatureServer",
+  mapaWeb: "783c0e6dd8c446719acd04ff348a7039",   // mapa SECRETARÍA de ArcGIS Online (simbología web de los planos en línea)
+  zonas: "https://services6.arcgis.com/lbes5la6zMXAtp73/arcgis/rest/services/ZONAS_SM/FeatureServer/0",
+  barrios: "https://services6.arcgis.com/lbes5la6zMXAtp73/arcgis/rest/services/A_BASE_U/FeatureServer/2",
+  empresa: "CI2 SOLUCIONES S.A.S.",
+  area: "Dirección de Operaciones y Mantenimiento",
+  cliente: ["Secretaría de Movilidad Multimodal y Sostenible", "Alcaldía Distrital de Santa Marta"],
+  reviso: ["Ing. Andrés Barros Rodelo", "Dirección de Operaciones y Mantenimiento"],
+  fr07: { codigo: "CI2-OMT-FR-07", version: "1", emision: "2022-05-18" },
+  fr04: { codigo: "CI2-OMT-FR-04", version: "1", emision: "2022-05-18" },
+  fr10: { codigo: "CI2-OMT-FR-10", version: "2", emision: "2025-11-06" },
+  // Textos fijos del "INFORME DE OPERACIÓN Y MANTENIMIENTO E INVERSIÓN" de CI2 (formato de agosto de 2026). Se editan aquí.
+  textos: {
+    introduccion: (mes) => `El presente informe recopila todas las actividades de Inversión y Mantenimiento realizadas durante el mes de ${mes} del presente año, de acuerdo con lo registrado en el contrato de concesión en referencia y que corresponde al otrosí 05 de marzo de 2019. Las actividades registradas en cuanto a Inversión se limitan al suministro e instalación de elementos urbanos y señales de tránsito vertical y horizontal, entendiéndose esta última como la pintura de demarcación horizontal de vías urbanas.`,
+    objeto: "El concesionario se obliga a realizar la construcción, instalación, administración, diseño, mantenimiento y explotación múltiple de los elementos de amoblamiento urbano de que trata el acuerdo 007 del 4 de julio del 2000, por el sistema de concesión, según lo establecido en el artículo 32, numeral 40 de la ley 80 de 1993, en los términos y de conformidad con las leyes vigentes, en especial la ley 80 de 1993, el pliego de condiciones, sus anexos y la propuesta presentada por CI2 Soluciones S.A.S., que hacen parte integral de este contrato. Las obligaciones del concesionario serán establecidas en el pliego de condiciones y en las cláusulas séptima y octava de este contrato. El distrito con fundamento en la ley 80 de 1993, dentro del objeto contractual y de común acuerdo con el concesionario, podrá incluir elementos y actividades no previstas originalmente en el contrato, adicionar estos y estas, con la finalidad de garantizar el cumplimiento del contrato.",
+    objetoDatos: "LOCALIZACIÓN: DISTRITO DE SANTA MARTA.\nCONCESIÓN A 20 AÑOS / PRÓRROGA 10 AÑOS SEGÚN OTROSÍ 05 DE FECHA 20 DE MARZO DE 2019 / AUTORIZACIÓN DE CESIÓN DEL CONTRATO DE CONCESIÓN A CI2 SOLUCIONES S.A.S. SEGÚN OTROSÍ No. 08 DEL 2023.\nFECHA DE TERMINACIÓN DEL CONTRATO: 01/03/2031",
+    objetivo: "Mantener la ciudad de Santa Marta con señales horizontales y verticales y demás elementos de tránsito como bandas de resaltos, reductores de velocidad, entre otros, en un estado óptimo, de tal manera que permita minimizar el grado de accidentalidad vehicular que se presenta a diario, en aras de mantener un flujo vehicular apto a través del mobiliario urbano de tránsito.",
+    alcance: "Los trabajos ejecutados corresponderán a las actividades que, mediante oficio, otrosí o acuerdos expedidos por el Distrito de Santa Marta, sean autorizados y en su defecto se ejecutarán sin previa aprobación si se tratan de señales de tránsito que regulen el tráfico en un momento dado, las cuales serán ejecutadas en el casco urbano y en menor cuantía en sus corregimientos.",
+    localizacion: "El contrato de concesión en referencia se limita, de acuerdo con lo registrado en el Objeto, a su ejecución exclusivamente en el Distrito de Santa Marta, comprendida por los barrios, comunas y corregimientos como Minca, Taganga y Guachaca.",
+    antecedentes: "La ciudad de Santa Marta cuenta con alrededor de 5.000 señales de tránsito y con más de 400 esquineros de nomenclatura urbana aproximadamente a 2022, entre otros elementos, distribuidos en gran parte en el casco urbano y en menor cuantía en sus corregimientos. Para efectos de tener claridad la ciudad se dividió en veintiuna (21) zonas:",
+    zonas: [
+      ["1", "Centro Histórico", "Norte y oriente: Avenida del Ferrocarril; sur: Calle 22 – Avenida Santa Rita; occidente: Carrera 1."],
+      ["2", "Centro 2", "Norte: Calle 22 – Avenida Santa Rita; oriente: Avenida del Ferrocarril; sur: Avenida del Río; occidente: Carrera 1C. Barrios: Los Troncos, Los Ángeles, La Esperanza, Boston."],
+      ["3", "Pescaíto", "Norte: vía al puerto y cerros de Taganga; oriente: Carrera 16; sur: Avenida del Libertador; occidente: Avenida del Ferrocarril. Barrios: Pescaíto, San Martín, 20 de Julio, Mercado, Los Manguitos, Berlín, Miraflores."],
+      ["4", "Almendros", "Norte: cerros de Taganga; oriente: Carrera 21 y cerros de Taganga; sur: Avenida del Libertador; occidente: Carrera 16 Federación. Barrios: Obrero, Almendros, Riascos, Pérez Dávila, Los Olivos, San Jorge, Nacho Vives."],
+      ["5", "Juan XXIII", "Norte: Carrera 29, Altos de Taganga y Vía Alterna; oriente: Carrera 32 hasta la Vía Alterna; sur: Avenida Libertador; occidente: Carrera 21. Barrios: Juan XXIII, Alfonso López, Santa Mónica, Urb. San Carlos, Urb. Balcones del Libertador, Galicia, Bastidas Sur, Ensenada Juan XXIII."],
+      ["6", "17 de Diciembre", "Norte: cerros de Taganga; oriente: Diagonal 28 – 8 de Diciembre; occidente: Carrera 29A Altos de Santa Mónica; sur: vía al puerto. Barrios: 17 de Diciembre, María Cristina, Bastidas, Roberto Calvo, Chimila 1, 2, 3, Los Fundadores, Divino Niño, Altos de Villa Concha, Altos de Delicias, Galán, Ondas del Caribe, Los Tamarindos."],
+      ["7", "Santa Fe", "Norte y oriente: Vía Alterna; sur: Calle 28 detrás del Club Terminal; occidente: Avenida El Libertador. Barrios: Santa Fe, La Florida, Villa Sara, La Estrella, Paraíso, El Pantano, Tayrona, Cerro Fresco."],
+      ["8", "Mamatoco", "Norte: Calle 28; sur: Avenida El Libertador hasta La Piragua; oriente: Vía Alterna hasta Bavaria. Barrios: El Bosque, Mamatoco, La Bolivariana, Alejandría, Villa Ely, Los Trupillos, El Río detrás de la iglesia, Villa del Río, Villa Canaria, Parque del Agua."],
+      ["9", "Cantilito", "Vía Alterna; sur: Troncal del Caribe Villa Dania, Bonda. Barrios: Cantilito, Nueva Mansión, Nuevo Milenio, Colinas del Río, Garagoa, Konkuruba, Jorge Abello, 20 de Octubre, Bonda, Ojeda de Bonda, Cartagena de Bonda, Esmeralda, El Oasis, Timayui, Los Alpes."],
+      ["10", "Ciudad Equidad", "Norte: Troncal del Caribe; sur: La Rosalía; oriente: vía al puerto. Barrios: Villa Mercedes, Villa Toledo, 11 de Noviembre, María Cecilia 2 y 3, Yucal, Cisne, Sierra Morena, Altos del Yucal, Rodrigo Ahumada, Villa Karina, Sol Naciente, Los Robles, Villa del Campo, La Rosalía 1 a 4, Tres Puentes, Santa Helena, Minca, Ciudad Equidad."],
+      ["11", "Sierradentro", "Norte: Troncal del Caribe; sur y oriente: vía al puerto; occidente: prolongación Avenida El Libertador hasta la vía al puerto. Barrios: Villa Italia, Sierradentro, Nevada, Villa Campestre 1 y 2, Los Nogales, Ciudad Campestre, Sierradentro Reservado, Asocon, Tejares del Libertador 1 y 2, Corintios."],
+      ["12", "El Parque", "Norte: Troncal del Caribe; sur: vía al puerto; oriente: prolongación Avenida El Libertador sector Líbano; occidente: Troncal del Caribe vía a Barranquilla. Barrios: Concepción 1 a 4, Luz del Mundo, Villa Celi, Villa Franca, Los Nogales, Urb. Tamacá, Curinca, Acodis, Santa Lucía, Santa Clara, Ciudad del Sol, Altos y Rincón de Santa Cruz, Andrea Carolina, Líbano, Mallorca, Filadelfia, Los Pinos, Brisas de la Sierra, Terranova, Montpellier, Nuevo Horizonte, Portal del Tesoro."],
+      ["13", "Universidad", "Norte: Carrera 19 con Avenida del Río hasta Avenida El Libertador; oriente: Avenida El Libertador hasta la Troncal del Caribe; sur: Troncal del Caribe; occidente: Avenida del Ferrocarril hasta la Carrera 19. Barrios: Pereguetano, Villa del Carmen 2 y 3, Boulevard de las Rosas, Los Faroles, Salamanca, Las Vegas, Nueva Esperanza, Simón Bolívar, 8 de Febrero, Las Malvinas, Villa Mónica, Villa García, Villa Bella, Portal Universitario, Villa Mercedes, Villa Marbella, El Piñón, Villa Universitaria, Brisas del Caribe, El Trébol, Universidad del Magdalena."],
+      ["14", "Jardín", "Norte: Avenida El Libertador; sur: Avenida del Río; oeste: Carrera 19. Barrios: Jardín, Libertador, Cerro 3 Cruces, 7 de Agosto, Postobón, Altos de Santa Rita, Porvenir, Los Naranjos, Santa Catalina, Catalina 2000, Los Cerros, Las Praderas, Boulevard."],
+      ["15", "Los Alcázares", "Norte: Avenida El Libertador; sur: Carrera 19; occidente: Avenida del Ferrocarril. Barrios: El Pueblito, Territorial, Municipal, 13 de Junio, Alcázares, Cundí, Santa Elena, Villa Morón, Quinta del Rosario, Boulevard del Río, Bavaria Country, Portal de la 19, Villa del Carmen 1, San José."],
+      ["16", "Ciudadela", "Norte: Avenida del Ferrocarril y Avenida del Río; sur: Calle 30 y Glorieta La Lucha; occidente: Carrera 8 – Avenida Bavaria. Barrios: Bavaria Sur, Quintas del Country, Minuto de Dios, Villa Alejandría, Hacienda El Mayor, Privilegio, Rivera del Río, Centenario, Ciudadela, Boulevard de la 19, Villa Lucy, 20 de Enero."],
+      ["17", "El Pando", "Norte: Calle 30; sur: Cerro La Llorona; este: Troncal del Caribe La Lucha; oeste: Carrera 8 prolongación Avenida Bavaria. Barrios: Las Américas, María Eugenia, Primero de Mayo, Pastrana, Colinas del Pando, Murallas del Pando, San José Sur, Las Acacias."],
+      ["18", "Batallón", "Norte: Avenida del Río; este: Carrera 8 prolongación Avenida Bavaria; sur: Cerro Ziruma; oeste: Batallón Córdoba y Carrera 1C. Barrios: Corea, Martinete, Altos de Pastrana, Tamacá 2, Manzanares, La Tenería, Batallón, San Pablo, Vista Bella, Altos de San Pablo."],
+      ["19", "Taganga", "Corregimiento de Taganga."],
+      ["20", "Rodadero", "Rodadero Sur, Pozos Colorados, Plenomar, sector Irotama, Bello Horizonte, Playa Dormida, sector Aeropuerto, Don Jaca, La Paz, Piedra Hincada, Los Alcatraces, Rocas de Piedra Hincada, Cristo Rey."],
+      ["21", "Gaira", "Gaira Magdalena, Gaira Modelo, Gaira El Carmen, Gaira Rosario, Gaira 12 de Octubre, Parte Alta Nueva Betel, Gaira Nueva Betel, Barrio Arriba, Barrio Abajo, La Coquera, Villa Berlín, Villa del Palmar, La Querina, La Querina 2."]],
+    administrativa: [
+      ["1.7.1.", "Legal", ["Contrato de concesión N.° 002 de 2000.", "Otrosí N.° 05 de fecha 20 de marzo de 2019.", "Autorización de cesión del contrato de concesión a CI2 Soluciones S.A.S. según otrosí N.° 08 del 2023."]],
+      ["1.7.2.", "Áreas locativas", ["Oficina principal ubicada en la Calle 26A 12-110, Av. del Ferrocarril, Santa Marta.", "Bodega principal en la Calle 10 N.° 8-177, Vuelta del Cauca, Gaira, Santa Marta."]],
+      ["1.7.3.", "Vehículos", ["Camiones, camionetas, vans y carrotanques."]],
+      ["1.7.4.", "Equipos y herramientas para la operación", ["Plantas eléctricas.", "Taladros demoledores.", "Taladros rotomartillos.", "Sopladoras a gasolina.", "Vehículos de pintura de demarcación vial.", "Escaleras de 5 y 7 pasos.", "Motosoldador a gasolina.", "Compresores.", "Equipos de soldadura.", "Equipos menores, entre ellos pulidoras, taladros de 3/8\" y herramientas menores."]]],
+    administrativaNota: "Cuando se requieren actividades como la demarcación horizontal, se recurre al préstamo de camiones de la Red de Parques para el transporte de materiales y agua, para mayor rendimiento.",
+    labores: "Las labores ejecutadas por nuestra concesión en cuanto a la parte de operación y mantenimiento se limitan a dos capítulos básicamente: la Operación y Mantenimiento de todas y cada una de las señales y elementos instalados desde el año 2001, el lavado de paraderos y mupis, y la Inversión en todas aquellas señales de tránsito y elementos que se instalen por primera vez o por reposición en la ciudad, incluidos los corregimientos como Guachaca, Minca y Taganga, además de las demarcaciones realizadas en los diferentes cruces semafóricos y/o calles de la ciudad.",
+    inversion: "En este periodo se realizan inversiones en instalación de señales de tránsito verticales y demarcación horizontal según solicitudes de la Secretaría de Movilidad Multimodal y Sostenible del Distrito de Santa Marta.",
+    mantenimiento: "En este periodo se realizan labores de operación y mantenimiento de las señales de tránsito y elementos instalados (limpieza, pintura, enderezado, reposición de tornillería y demás actividades menores), registradas en la bitácora CI2-OMT-FR-07.",
+  },
+};
+const HIST = {
+  10: { capa: 1, clave: "senal_globalid", familia: "Señalización vertical" },
+  11: { capa: 2, clave: "demarcacion_globalid", familia: "Demarcación por unidad" },
+  12: { capa: 3, clave: "demarcacion_globalid", familia: "Demarcación por trazo" },
+  13: { capa: 4, clave: "demarcacion_globalid", familia: "Demarcación por área" },
+  14: { capa: 5, clave: "contencion_globalid", familia: "Contención por unidad" },
+  15: { capa: 6, clave: "contencion_globalid", familia: "Contención por trazo" },
 };
 const COL_ACC = { INSTALACION:"#FF1AC6", REEMPLAZO:"#1FAA2E", REPOSICION:"#FF8C00", REUBICACION:"#1F5BD6",
-  REINSTALACION:"#00B5B5", MANTENIMIENTO:"#8B5A2B", RETIRO:"#E00000", INVENTARIO:"#5F6B7A", OTRO:"#000000" };
-const COL_EST = { BUENO:"var(--bueno)", REGULAR:"var(--regular)", MALO:"var(--malo)" };
-const INST = ["INSTALACION", "REEMPLAZO", "REPOSICION"];
+  REINSTALACION:"#00B5B5", MANTENIMIENTO:"#8B5A2B", REPINTAR:"#7B3FE4", RETIRO:"#E00000", INVENTARIO:"#5F6B7A", OTRO:"#000000" };
+// 2026-12-17 (ella): clase de gasto automática por tipo de intervención (la misma regla de formularios.CLASE_GASTO).
+// Si el historial ya trae clase (CI2 la pudo corregir), manda la del historial.
+const GASTO_TXT = { INVERSION: { titulo: "BITÁCORA DE INVERSIÓN EN ELEMENTOS (INSTALACIÓN, REEMPLAZO, REPOSICIÓN)", color: "#00503a", argb: "FF00503A" },
+  MANTENIMIENTO: { titulo: "BITÁCORA DE MANTENIMIENTO DE ELEMENTOS", color: "#cfe8dc", argb: "FFCFE8DC", texto: "#00503a" },   // 2026-12-18 (ella): verde suave (antes ocre)
+  RETIRO: { titulo: "BITÁCORA DE RETIROS Y BORRADOS", color: "#6b7372", argb: "FF6B7372" },
+  SIN: { titulo: "BITÁCORA — INTERVENCIONES SIN CLASE DE GASTO", color: "#c0392b", argb: "FFC0392B" } };
+const CLASE_GASTO = { INSTALACION: "INVERSION", REEMPLAZO: "INVERSION", REPOSICION: "INVERSION",
+  MANTENIMIENTO: "MANTENIMIENTO", REPINTAR: "MANTENIMIENTO", REUBICACION: "MANTENIMIENTO", REINSTALACION: "MANTENIMIENTO",
+  RETIRO: "RETIRO", BORRAR: "RETIRO" };
+// 2026-12-18 (ella): "no tiene sentido sumar cantidades de distintas unidades… total por unidad y solo un decimal".
+// Unidad del historial; si viene vacía, la de la familia (vertical/unidad/contención por unidad = UND, trazo = ML, área = M2).
+const UNIDAD_FAMILIA = { 10: "UND", 11: "UND", 12: "ML", 13: "M2", 14: "UND", 15: "ML" };
+const unidadDe = (h, t) => { const u = String((h && h.unidad_cantidad) || "").trim().toUpperCase();
+  return u === "M" ? "ML" : u === "M²" ? "M2" : u || (h && h.longitud_intervenida ? "ML" : UNIDAD_FAMILIA[t] || "UND"); };
+const red1 = (v) => Math.round((Number(v) || 0) * 10) / 10;
+const cant1 = (v) => red1(v).toLocaleString("es-CO", { minimumFractionDigits: Number.isInteger(red1(v)) ? 0 : 1, maximumFractionDigits: 1 });
+const UNI_TXT = { UND: "und", ML: "m", M2: "m²" };
+const cantTxt = (f) => `${cant1(f.cantidad)} ${UNI_TXT[f.unidad] || String(f.unidad || "").toLowerCase()}`;
+const ORDEN_UNI = ["UND", "ML", "M2"];
+const totalesPorUnidad = (lista) => { const m = {}; lista.forEach((r) => { const u = r.fila.unidad || "UND"; m[u] = (m[u] || 0) + (Number(r.fila.cantidad) || 0); });
+  return Object.entries(m).sort((a, b) => (ORDEN_UNI.indexOf(a[0]) + 99) % 99 - (ORDEN_UNI.indexOf(b[0]) + 99) % 99 || a[0].localeCompare(b[0])).map(([u, v]) => [u, red1(v)]); };
+const MESES = ["ENERO","FEBRERO","MARZO","ABRIL","MAYO","JUNIO","JULIO","AGOSTO","SEPTIEMBRE","OCTUBRE","NOVIEMBRE","DICIEMBRE"];
+const CI2 = { osc:"#00503a", ci2:"#006b63", menta:"#00a890", cian:"#00b8b8", texto:"#2b2f2e", suave:"#6b7372", linea:"#c9cfce", claro:"#f2f5f4" };
+// letras del PDF (pdfmake las baja por URL; fontsource sirve TTF con CORS)
+const FS = (f, w, s) => `https://cdn.jsdelivr.net/fontsource/fonts/${f}@latest/latin-${w}-${s}.ttf`;
+pdfMake.fonts = { Arimo: { normal: FS("arimo", 400, "normal"), bold: FS("arimo", 700, "normal"), italics: FS("arimo", 400, "italic"), bolditalics: FS("arimo", 700, "italic") },
+  Bebas: { normal: FS("bebas-neue", 400, "normal"), bold: FS("bebas-neue", 400, "normal"), italics: FS("bebas-neue", 400, "normal"), bolditalics: FS("bebas-neue", 400, "normal") },   // títulos (letra de la web de CI2)
+  Montserrat: { normal: FS("montserrat", 600, "normal"), bold: FS("montserrat", 800, "normal"), italics: FS("montserrat", 600, "italic"), bolditalics: FS("montserrat", 800, "italic") } };
+const alfa = (hex, a) => hex + Math.round(a * 255).toString(16).padStart(2, "0");
+
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
-const fmt = (ms, hora) => ms ? new Date(ms).toLocaleString("es-CO", hora ? { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit" } : { day:"2-digit", month:"2-digit", year:"numeric" }) : "";
-const cod = (tipo) => String(tipo || "").split("- ")[0];
-const nom = (tipo) => { const t = String(tipo || ""); const i = t.indexOf("- "); return i > -1 ? t.slice(i + 2) : t; };
-const est = (e) => e ? `<span class="est" style="color:${COL_EST[e] || "#9ca3af"}">${esc(e)}</span>` : `<span style="color:#9ca3af">—</span>`;
-const gid = (g) => String(g || "").toUpperCase().replace(/[{}]/g, "");
+const fecha = (ms) => ms ? new Date(ms).toLocaleDateString("es-CO", { day:"2-digit", month:"2-digit", year:"numeric" }) : "";
+const MINUS = new Set(["y", "e", "o", "u", "de", "del", "la", "las", "el", "los", "a", "en", "por", "con"]);
+const titulo = (s) => String(s || "").toLowerCase().replace(/\s+/g, " ").trim().split(" ").map((w, i) => i && MINUS.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+const limpiar = (g) => String(g || "").toUpperCase().replace(/[{}]/g, "");
+const color = (t) => COL_ACC[String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase()] || "#5F6B7A";
+const gms = (v, pos, neg) => { const a = Math.abs(v), g = Math.floor(a), m = (a - g) * 60; return `${v >= 0 ? pos : neg}${g}° ${m.toFixed(4)}'`; };
+const waypoint = (p) => p ? `${gms(p.y, "N", "S")} ${gms(p.x, "E", "W")}` : "";
+function puntoDe(g) {
+  if (!g) return null;
+  if (g.x !== undefined) return { x: g.x, y: g.y };
+  if (g.paths) { const p = g.paths[0]; const v = p[Math.floor(p.length / 2)]; return { x: v[0], y: v[1] }; }
+  if (g.rings) { const r = g.rings[0]; let x = 0, y = 0; r.forEach((v) => { x += v[0]; y += v[1]; }); return { x: x / r.length, y: y / r.length }; }
+  return null;
+}
+function dentro(p, rings) { let c = false;
+  for (const r of rings) for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j];
+    if ((yi > p.y) !== (yj > p.y) && p.x < (xj - xi) * (p.y - yi) / (yj - yi) + xi) c = !c; }
+  return c; }
+function distM(p, rings) { const kx = 111320 * Math.cos(p.y * Math.PI / 180), ky = 110540; let d = Infinity;
+  for (const r of rings) for (let i = 1; i < r.length; i++) {
+    const ax = (r[i-1][0] - p.x) * kx, ay = (r[i-1][1] - p.y) * ky, bx = (r[i][0] - p.x) * kx, by = (r[i][1] - p.y) * ky;
+    const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, t = L ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L)) : 0;
+    d = Math.min(d, Math.hypot(ax + t * dx, ay + t * dy)); }
+  return d; }
+function asignar(p, polis, campo) {   // regla del proyecto: dentro; si no, el más cercano a ≤ 50 m; si no, vacío
+  if (!p) return "";
+  for (const f of polis) if (dentro(p, f.geometry.rings)) return f.attributes[campo] || "";
+  let mejor = "", dm = 50;
+  for (const f of polis) { const d = distM(p, f.geometry.rings); if (d <= dm) { dm = d; mejor = f.attributes[campo] || ""; } }
+  return mejor; }
+async function aDataURL(url, max = 1100, calidad = 0.82) {   // imagen -> JPEG reducido (para PDF y Excel)
+  const blob = await (await fetch(url)).blob();
+  const bmp = await createImageBitmap(blob);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", calidad);
+}
+async function pngDataURL(url, opacidad = 1) {
+  const bmp = await createImageBitmap(await (await fetch(url)).blob());
+  const c = document.createElement("canvas"); c.width = bmp.width; c.height = bmp.height;
+  const g = c.getContext("2d"); g.globalAlpha = opacidad; g.drawImage(bmp, 0, 0); return c.toDataURL("image/png");
+}
 
+// ---------------------------------------------------------------- selección (modo, año/mes, radicado, filtros)
+const SEL = { modo: "mes", anio: new Date().getFullYear(), mes: new Date().getMonth() + 1, radicado: "", familia: "", inv: "0" };
 const params = new URLSearchParams(location.search);
-if (params.get("radicado")) { $("modo").value = "radicado"; $("valor").value = params.get("radicado"); }
-else { const h = new Date(); $("valor").value = params.get("mes") || `${h.getFullYear()}-${String(h.getMonth() + 1).padStart(2, "0")}`; }
-$("modo").onchange = () => { $("valor").placeholder = $("modo").value === "mes" ? "2026-10" : "SAL-1284-2026"; };
-$("imprimir").onclick = () => window.print();
+if (params.get("mes")) { const [a, m] = params.get("mes").split("-").map(Number); if (a && m) { SEL.anio = a; SEL.mes = m; } }
+if (params.get("radicado")) { SEL.modo = "radicado"; SEL.radicado = params.get("radicado"); }
+let CONTEO = {};            // "AAAA-MM" -> número de intervenciones
+let RADICADOS = [];         // [{radicado, estado, fecha}]
+function pintarMeses() {
+  $("anio").textContent = SEL.anio;
+  $("meses").innerHTML = MESES.map((m, i) => { const k = `${SEL.anio}-${String(i + 1).padStart(2, "0")}`, n = CONTEO[k] || 0;
+    return `<div class="mes${n ? " con" : ""}${SEL.mes === i + 1 ? " on" : ""}" data-m="${i + 1}">${m.slice(0, 3)}<small>${n ? n + " interv." : "—"}</small></div>`; }).join("");
+  [...$("meses").children].forEach((d) => d.onclick = () => { SEL.mes = Number(d.dataset.m); pintarMeses(); });
+}
+function pintarRad() {
+  const t = $("buscaRad").value.trim().toUpperCase();
+  $("listaRad").innerHTML = RADICADOS.filter((r) => !t || r.radicado.toUpperCase().includes(t)).slice(0, 60)
+    .map((r) => `<div class="item${r.radicado === SEL.radicado ? " on" : ""}" data-r="${esc(r.radicado)}"><b>${esc(r.radicado)}</b>${esc(r.estado || "—")} · ${fecha(r.fecha)}</div>`).join("")
+    || `<div class="sub">Sin radicados que coincidan.</div>`;
+  [...$("listaRad").children].forEach((d) => d.onclick = () => { SEL.radicado = d.dataset.r; pintarRad(); });
+}
+function pintarModo() {
+  [...$("modoSeg").children].forEach((b) => b.classList.toggle("on", b.dataset.v === SEL.modo));
+  $("mesesBox").style.display = SEL.modo === "mes" ? "" : "none"; $("radBox").style.display = SEL.modo === "radicado" ? "block" : "none";
+  // 2026-12-19: el mensual es de todo el Distrito: el sector solo se escribe en el informe por radicado
+  $("sector").style.display = $("sectorLbl").style.display = SEL.modo === "radicado" ? "" : "none";
+}
+[...$("modoSeg").children].forEach((b) => b.onclick = () => { SEL.modo = b.dataset.v; pintarModo(); });
+$("anioMenos").onclick = () => { SEL.anio--; pintarMeses(); };
+$("anioMas").onclick = () => { SEL.anio++; pintarMeses(); };
+$("buscaRad").oninput = pintarRad;
+function chips(id, clave) { [...$(id).children].forEach((c) => c.onclick = () => { SEL[clave] = c.dataset.v;
+  [...$(id).children].forEach((x) => x.classList.toggle("on", x === c)); }); }
+chips("familias", "familia"); chips("invChips", "inv");
+$("sector").oninput = () => { $("sector").dataset.editado = "1"; };
+pintarModo(); pintarMeses();
 
-require(["esri/identity/OAuthInfo", "esri/identity/IdentityManager", "esri/request"], (OAuthInfo, esriId, esriRequest) => {
-  const info = new OAuthInfo({ appId: CONFIG.appId, portalUrl: CONFIG.portal, popup: false });
-  esriId.registerOAuthInfos([info]);
+let DATOS = null;
+
+require(["esri/identity/OAuthInfo", "esri/identity/IdentityManager", "esri/request", "esri/Map", "esri/views/MapView",
+         "esri/layers/GraphicsLayer", "esri/layers/OpenStreetMapLayer", "esri/Graphic", "esri/core/reactiveUtils", "esri/geometry/Extent", "esri/WebMap"],
+(OAuthInfo, esriId, esriRequest, EsriMap, MapView, GraphicsLayer, OpenStreetMapLayer, Graphic, reactiveUtils, Extent, WebMap) => {
+  esriId.registerOAuthInfos([new OAuthInfo({ appId: CONFIG.appId, portalUrl: CONFIG.portal, popup: false, flowType: "authorization-code" })]);
   const sharing = CONFIG.portal + "/sharing";
-  esriId.checkSignInStatus(sharing)
-    .then(() => listo())
-    .catch(() => { $("estado").innerHTML = '<button id="entrar">Iniciar sesión en ArcGIS</button>';
-                   $("entrar").onclick = () => esriId.getCredential(sharing); });
+  esriId.checkSignInStatus(sharing).then((c) => listo(c.userId))
+    .catch(() => { $("estado").textContent = "Sin sesión."; $("entrar").style.display = ""; $("entrar").onclick = () => esriId.getCredential(sharing); });
 
-  function listo() {
-    $("estado").textContent = "Sesión iniciada";
-    $("generar").onclick = generar;
-    if (params.get("mes") || params.get("radicado")) generar();
-  }
-  async function q(url, query) {
-    const r = await esriRequest(url, { query: { f: "json", ...query }, responseType: "json" });
-    if (r.data.error) throw new Error(r.data.error.message);
-    return r.data;
-  }
-  async function generar() {
-    const modo = $("modo").value, valor = $("valor").value.trim();
-    $("estado").textContent = "Consultando…";
-    let where, titulo;
-    if (modo === "mes") {
-      const [a, m] = valor.split("-").map(Number);
-      if (!a || !m) { $("estado").textContent = "Escribe el mes como 2026-10"; return; }
-      const sig = m === 12 ? `${a + 1}-01-01` : `${a}-${String(m + 1).padStart(2, "0")}-01`;
-      where = `fecha_intervencion >= DATE '${a}-${String(m).padStart(2, "0")}-01' AND fecha_intervencion < DATE '${sig}'`;
-      titulo = "Informe mensual — " + new Date(a, m - 1, 1).toLocaleString("es-CO", { month: "long", year: "numeric" });
-    } else {
-      if (!valor) { $("estado").textContent = "Escribe el radicado"; return; }
-      where = `radicado = '${valor.replace(/'/g, "''")}'`;
-      titulo = "Informe de la solicitud " + valor;
+  async function q(url, p) {
+    const r = await esriRequest(url, { query: { f: "json", ...p }, method: "post", responseType: "json" });
+    if (r.data.error) throw new Error(r.data.error.message); return r.data; }
+  async function todos(url, p) { let out = [], off = 0;
+    while (true) { const d = await q(url, { ...p, resultOffset: off, resultRecordCount: 1000 }); out = out.concat(d.features || []);
+      if (!d.exceededTransferLimit) return out; off += 1000; } }
+  const pub = async (url, p) => (await (await fetch(url + "?" + new URLSearchParams({ f: "json", ...p }))).json()).features || [];
+
+  // ------------------------------------------------------------------------------------- REVISIÓN DE CALIDAD
+  // 2026-12-18 (ella: "sí"): 15 controles, los mismos E01–E15 de los casos de prueba de las escenas
+  // (reportes/_prueba/casos_escenas_errores.json). No corrige nada: lista lo que CI2 debe arreglar en el historial o en
+  // la intervención. "informe" = trabajos de este informe; "radicado"/"servicio" = lo que NO sale en el informe
+  // (sin fecha, sin historial, con otro radicado) y por eso nadie lo vería.
+  const CALIDAD = {
+    E01: "Historial sin cuadrilla",
+    E02: "Trabajo sin fecha de intervención (no sale en ningún informe)",
+    E03: "Fecha de intervención anterior a la fecha del radicado",
+    E04: "Fecha de intervención en el futuro",
+    E05: "Cantidad vacía o en 0",
+    E06: "Clase de gasto distinta a la de la regla",
+    E07: "Radicado del historial que no existe en las intervenciones o no es el del elemento",
+    E08: "Retiro o borrado repetido sobre el mismo elemento",
+    E09: "Intervención EJECUTADA sin ningún trabajo registrado con su radicado",
+    E10: "Urgencia sin motivo",
+    E11: "Trabajo posterior sobre un elemento ya retirado o borrado",
+    E12: "Intervención DEVUELTA sin motivo de devolución",
+    E13: "Estado MALO después de instalar, reemplazar o reponer",
+    E14: "Radicado mal escrito (debe ser como SAL-1284-2026)",
+    E15: "Trabajo sin radicado que no es urgencia",
+    E16: "Trabajo sin clase de gasto: CI2 debe escoger inversión, mantenimiento o retiro (no sale en ningún capítulo del PDF)",   // 2026-12-21 (ella): p. ej. tipo OTRO; avisa y deja descargar
+  };
+  const RE_RAD = /^[A-Z]+(?:-[A-Z]+)*-\d{1,6}-\d{4}$/;   // SAL-1284-2026, PRUEBA-INF-0101-2026
+  const RAD_RUTINA = "CI2_RUTINA";   // 2026-12-11 (ella): radicado de lo de rutina sin oficio; no tiene intervención
+  const radOk = (r) => r === RAD_RUTINA || RE_RAD.test(r);
+  const ACC_INST = new Set(["INSTALACION", "REEMPLAZO", "REPOSICION"]), ACC_RET = new Set(["RETIRO", "BORRAR"]);
+  const dia = (ms) => { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+
+  async function revisarCalidad(filas, base, radSel) {
+    const out = [], hoy = dia(Date.now());
+    const elem = (r) => r ? `${r.familia} · ${r.fila && r.fila.codigo !== "N/A" ? r.fila.codigo : "OID " + ((r.e && r.e.attributes.objectid) ?? "?")} · ${(r.fila && r.fila.descripcion) || ""}` : "";
+    const add = (cod, alcance, o) => out.push({ cod, texto: CALIDAD[cod], alcance, radicado: o.radicado || "", fecha: o.fecha || null,
+                                                 elemento: o.elemento || "", detalle: o.detalle || "", tipo: o.tipo || "" });
+    const deFila = (r, detalle) => ({ radicado: r.h.radicado, fecha: r.h.fecha_intervencion, elemento: elem(r), detalle, tipo: r.fila.tipoTxt });
+    // intervenciones y radicados que tienen trabajos (todo el servicio)
+    const IV = (await todos(`${base}/0/query`, { where: "1=1", outFields: "objectid,radicado,estado_intervencion,fecha_radicado,motivo_devolucion", returnGeometry: false })).map((f) => f.attributes);
+    const porRad = {}; IV.forEach((i) => { if (i.radicado) porRad[i.radicado] = i; });
+    const radHist = new Set();
+    for (const t of Object.keys(HIST))
+      (await todos(`${base}/${t}/query`, { where: "radicado IS NOT NULL AND fecha_intervencion IS NOT NULL", outFields: "radicado", returnDistinctValues: true, returnGeometry: false }))
+        .forEach((f) => radHist.add(f.attributes.radicado));
+    // --- trabajos de este informe
+    for (const r of filas) {
+      const h = r.h, rad = h.radicado, tipo = h.tipo_intervencion;
+      if (tipo === "INVENTARIO") continue;
+      if (!h.cuadrilla) add("E01", "informe", deFila(r));
+      const iv = rad && porRad[rad];
+      if (iv && iv.fecha_radicado && h.fecha_intervencion && dia(h.fecha_intervencion) < dia(iv.fecha_radicado))
+        add("E03", "informe", deFila(r, `radicado del ${fecha(iv.fecha_radicado)}`));
+      if (h.fecha_intervencion && dia(h.fecha_intervencion) > hoy) add("E04", "informe", deFila(r));
+      if ([11, 12, 13].includes(r.t) && (h.cantidad === null || h.cantidad === undefined || Number(h.cantidad) <= 0))
+        add("E05", "informe", deFila(r, h.cantidad === null || h.cantidad === undefined ? "vacía" : `cantidad ${h.cantidad}`));
+      const regla = CLASE_GASTO[tipo];
+      if (regla && h.clase_gasto && h.clase_gasto !== regla) add("E06", "informe", deFila(r, `dice ${h.clase_gasto}, la regla dice ${regla} (si CI2 lo corrigió a propósito, ignore)`));
+      if (rad && rad !== RAD_RUTINA && !porRad[rad]) add("E07", "informe", deFila(r, "ese radicado no está en las intervenciones"));
+      else if (rad && r.e && r.e.attributes.radicado && r.e.attributes.radicado !== rad) add("E07", "informe", deFila(r, `el elemento dice ${r.e.attributes.radicado}`));
+      if (h.urgencia === "SI" && !String(h.motivo_urgencia || "").trim()) add("E10", "informe", deFila(r));
+      if (ACC_INST.has(tipo) && h.estado_resultante === "MALO") add("E13", "informe", deFila(r));
+      if (rad && !radOk(rad)) add("E14", "informe", deFila(r));
+      if (!rad && h.urgencia !== "SI") add("E15", "informe", deFila(r));
+      if (!/INVERS|MANTEN|RETIRO/i.test(r.fila.detalle)) add("E16", "informe", deFila(r, `tipo ${r.fila.tipoTxt || "vacío"}: escoger la clase de gasto en Trámite (CI2)`));
     }
-    if (!$("altas").checked) where += " AND (descripcion_actividad IS NULL OR descripcion_actividad NOT LIKE 'ALTA%')";
-    try {
-      const base = CONFIG.servicio;
-      const h = (await q(`${base}/${CONFIG.tabla}/query`, { where, outFields: "*", orderByFields: "fecha_intervencion ASC" })).features.map((f) => f.attributes);
-      const gids = [...new Set(h.map((r) => gid(r.senal_globalid)).filter(Boolean))];
-      const senales = {};
-      if (gids.length) {
-        const s = await q(`${base}/${CONFIG.capa}/query`, { where: `GlobalID IN (${gids.map((g) => `'{${g}}'`).join(",")})`,
-          outFields: "*", returnGeometry: true, outSR: 4326 });
-        s.features.forEach((f) => { senales[gid(f.attributes.GlobalID)] = { ...f.attributes, geom: f.geometry }; });
+    // --- E08 / E11: historial completo de los elementos del informe
+    for (const t of Object.keys(HIST).map(Number)) {
+      const mias = filas.filter((r) => r.t === t), porGid = {};
+      mias.forEach((r) => { const g = limpiar(r.h[HIST[t].clave]); if (g) porGid[g] = porGid[g] || r; });
+      const gids = Object.keys(porGid), todosH = {};
+      for (let i = 0; i < gids.length; i += 100) {
+        const lote = gids.slice(i, i + 100).map((g) => `'{${g}}'`).join(",");
+        (await todos(`${base}/${t}/query`, { where: `${HIST[t].clave} IN (${lote})`, outFields: `objectid,${HIST[t].clave},tipo_intervencion,fecha_intervencion,radicado`, returnGeometry: false }))
+          .forEach((f) => { const a = f.attributes, g = limpiar(a[HIST[t].clave]); (todosH[g] = todosH[g] || []).push(a); });
       }
-      let fotos = [];
-      if (h.length) {
-        const a = await q(`${base}/${CONFIG.tabla}/queryAttachments`, { objectIds: h.map((r) => r.OBJECTID).join(","), returnUrl: true });
-        const tok = (esriId.findCredential(base) || {}).token;
-        (a.attachmentGroups || []).forEach((g) => g.attachmentInfos.forEach((ai) => {
-          if (String(ai.contentType).startsWith("image")) {
-            const r = h.find((x) => x.OBJECTID === g.parentObjectId);
-            fotos.push({ url: ai.url + (tok ? `?token=${tok}` : ""), r });
-          }
-        }));
+      for (const [g, lista] of Object.entries(todosH)) {
+        lista.sort((a, b) => (a.fecha_intervencion ?? Infinity) - (b.fecha_intervencion ?? Infinity) || a.objectid - b.objectid);
+        const i0 = lista.findIndex((a) => ACC_RET.has(a.tipo_intervencion));
+        if (i0 < 0) continue;
+        const despues = lista.slice(i0 + 1).filter((a) => a.tipo_intervencion !== "INVENTARIO");
+        if (!despues.length) continue;
+        const r = porGid[g], otro = despues.find((a) => ACC_RET.has(a.tipo_intervencion));
+        add(otro ? "E08" : "E11", "informe", { radicado: (otro || despues[0]).radicado, fecha: (otro || despues[0]).fecha_intervencion, elemento: elem(r),
+          tipo: titulo((otro || despues[0]).tipo_intervencion), detalle: `${titulo(lista[i0].tipo_intervencion)} el ${fecha(lista[i0].fecha_intervencion) || "(sin fecha)"} y después ${despues.length} trabajo(s) más` });
       }
-      pintar(titulo, h, senales, fotos);
-      $("estado").textContent = `${h.length} intervención(es) · ${fotos.length} foto(s)`;
-    } catch (e) { $("estado").textContent = "Error: " + e.message; console.error(e); }
+    }
+    // --- lo que no sale en el informe
+    const alc = radSel ? "radicado" : "servicio";
+    const ivs = radSel ? IV.filter((i) => i.radicado === radSel) : IV;
+    for (const iv of ivs) {
+      if (iv.estado_intervencion === "EJECUTADA" && iv.radicado && !radHist.has(iv.radicado)) add("E09", alc, { radicado: iv.radicado, fecha: iv.fecha_radicado, detalle: `intervención OID ${iv.objectid}` });
+      if (iv.estado_intervencion === "DEVUELTA" && !String(iv.motivo_devolucion || "").trim()) add("E12", alc, { radicado: iv.radicado, fecha: iv.fecha_radicado, detalle: `intervención OID ${iv.objectid}` });
+      if (iv.radicado && !radOk(iv.radicado)) add("E14", alc, { radicado: iv.radicado, fecha: iv.fecha_radicado, detalle: `intervención OID ${iv.objectid}` });
+    }
+    for (const t of Object.keys(HIST).map(Number)) {   // E02: sin fecha (del radicado, o de todo el servicio en el informe mensual)
+      const w = "fecha_intervencion IS NULL AND (tipo_intervencion IS NULL OR tipo_intervencion <> 'INVENTARIO')" + (radSel ? ` AND radicado = '${radSel.replace(/'/g, "''")}'` : "");
+      (await todos(`${base}/${t}/query`, { where: w, outFields: "objectid,radicado,tipo_intervencion,cuadrilla", returnGeometry: false }))
+        .forEach((f) => { const a = f.attributes; add("E02", alc, { radicado: a.radicado, tipo: titulo(a.tipo_intervencion), elemento: `${HIST[t].familia} · historial OID ${a.objectid}`, detalle: a.cuadrilla || "" }); });
+    }
+    if (radSel) {   // trabajos de elementos de este radicado registrados con OTRO radicado o sin radicado
+      for (const t of Object.keys(HIST).map(Number)) {
+        const els = await todos(`${base}/${HIST[t].capa}/query`, { where: `radicado = '${radSel.replace(/'/g, "''")}'`, outFields: "globalid,objectid", returnGeometry: false });
+        const gids = els.map((f) => limpiar(f.attributes.globalid));
+        for (let i = 0; i < gids.length; i += 100) {
+          const lote = gids.slice(i, i + 100).map((g) => `'{${g}}'`).join(",");
+          (await todos(`${base}/${t}/query`, { where: `${HIST[t].clave} IN (${lote}) AND (radicado IS NULL OR radicado <> '${radSel.replace(/'/g, "''")}') AND (tipo_intervencion IS NULL OR tipo_intervencion <> 'INVENTARIO')`,
+                                               outFields: "objectid,radicado,tipo_intervencion,fecha_intervencion,urgencia", returnGeometry: false }))
+            .forEach((f) => { const a = f.attributes;
+              if (a.radicado) add("E07", "radicado", { radicado: a.radicado, fecha: a.fecha_intervencion, tipo: titulo(a.tipo_intervencion), elemento: `${HIST[t].familia} · historial OID ${a.objectid}`, detalle: `el elemento es de ${radSel}: este trabajo no sale en su informe` });
+              else if (a.urgencia !== "SI") add("E15", "radicado", { fecha: a.fecha_intervencion, tipo: titulo(a.tipo_intervencion), elemento: `${HIST[t].familia} · historial OID ${a.objectid}`, detalle: `el elemento es de ${radSel}: este trabajo no sale en su informe` }); });
+        }
+      }
+    }
+    out.sort((a, b) => a.cod.localeCompare(b.cod) || String(a.radicado).localeCompare(String(b.radicado)));
+    return out;
+  }
+  function htmlCalidad(Q) {
+    if (Q === null) return `<div class="calidad aviso"><b>Revisión de calidad:</b> no se pudo hacer (ver la consola).</div>`;
+    if (!Q.length) return `<div class="calidad ok"><b>Revisión de calidad:</b> sin problemas en los datos de este informe.</div>`;
+    const porCod = cuenta(Q, (q) => q.cod), NOM = { informe: "En este informe", radicado: "Del radicado, fuera del informe", servicio: "Del servicio (no dependen del mes)" };
+    let x = `<div class="calidad"><div class="cq-tit">Revisión de calidad · ${Q.length} problema${Q.length > 1 ? "s" : ""} para corregir antes de entregar</div>
+      <div class="cq-chips">${porCod.map(([c, n]) => `<span title="${esc(CALIDAD[c])}"><b>${c}</b> ${esc(CALIDAD[c])} · ${n}</span>`).join("")}</div>`;
+    for (const al of ["informe", "radicado", "servicio"]) {
+      const L = Q.filter((q) => q.alcance === al); if (!L.length) continue;
+      x += `<h3>${NOM[al]} (${L.length})</h3><table><tr><th>Error</th><th>Problema</th><th>Radicado</th><th>Fecha</th><th>Trabajo</th><th>Elemento</th><th>Detalle</th></tr>` +
+        L.map((q) => `<tr><td><b>${q.cod}</b></td><td>${esc(q.texto)}</td><td>${esc(q.radicado || "—")}</td><td>${fecha(q.fecha) || "—"}</td><td>${esc(q.tipo)}</td><td>${esc(q.elemento)}</td><td>${esc(q.detalle)}</td></tr>`).join("") + `</table>`;
+    }
+    return x + `</div>`;
   }
 
-  function pintar(titulo, h, senales, fotos) {
-    const resultado = (r) => r.estado_senal_resultante || (INST.includes(r.tipo_intervencion) ? "BUENO" : null);
-    const porTipo = {}; h.forEach((r) => porTipo[r.tipo_intervencion] = (porTipo[r.tipo_intervencion] || 0) + 1);
-    const maxT = Math.max(1, ...Object.values(porTipo));
-    const ultimo = {}; h.forEach((r) => ultimo[gid(r.senal_globalid)] = r);
-    const finales = Object.values(ultimo).map(resultado);
-    const cuenta = (e) => finales.filter((x) => x === e).length;
-    const criticas = Object.entries(ultimo).filter(([, r]) => ["MALO", "REGULAR"].includes(resultado(r)));
-    let x = `<div class="cab"><div><h1>${esc(titulo)}</h1><div class="sub">${esc(CONFIG.titulo)}</div></div>
-             <div class="der">CI2 · Secretaría de Movilidad<br>Generado ${fmt(Date.now(), true)}</div></div>`;
-    x += `<div class="tarjetas">
-      <div class="tarjeta"><div class="t">Intervenciones</div><div class="v">${h.length}</div></div>
-      <div class="tarjeta"><div class="t">Señales intervenidas</div><div class="v">${Object.keys(ultimo).length}</div></div>
-      <div class="tarjeta" style="border-top-color:var(--bueno)"><div class="t">Quedaron BUENO</div><div class="v" style="color:var(--bueno)">${cuenta("BUENO")}</div></div>
-      <div class="tarjeta" style="border-top-color:var(--regular)"><div class="t">REGULAR</div><div class="v" style="color:var(--regular)">${cuenta("REGULAR")}</div></div>
-      <div class="tarjeta" style="border-top-color:var(--malo)"><div class="t">MALO</div><div class="v" style="color:var(--malo)">${cuenta("MALO")}</div></div></div>`;
-    if (!h.length) { $("hoja").innerHTML = x + `<div class="vacio" style="padding-top:1in">No hay intervenciones para este filtro.</div>`; return; }
-    x += `<h2>Intervenciones por tipo</h2><div class="barras">` + Object.entries(porTipo).sort((a, b) => b[1] - a[1]).map(([t, n]) =>
-      `<div class="fila"><span class="nom">${esc(t)}</span><span class="b" style="width:${Math.round(n / maxT * 380)}px;background:${COL_ACC[t] || "#000"}"></span><span>${n}</span></div>`).join("") + `</div>`;
-    x += `<h2>Detalle de intervenciones</h2><table><tr><th>Fecha</th><th>Señal</th><th>Intervención</th><th>Tablero</th><th>Soporte</th><th>Cuadrilla</th><th>Observaciones</th></tr>`;
-    h.forEach((r) => {
-      const s = senales[gid(r.senal_globalid)] || {};
-      const cambio = INST.slice(0, 2).includes(r.tipo_intervencion) && r.tipo_anterior
-        ? `<br><span style="color:#065f46">${esc(cod(r.tipo_anterior))} → ${esc(cod(r.tipo_instalado || s.tipo_senal))}</span>` : "";
-      x += `<tr><td>${fmt(r.fecha_intervencion)}</td>
-        <td><b>${esc(cod(s.tipo_senal))}</b> ${esc(nom(s.tipo_senal))}<br><span style="color:var(--gris)">ID ${esc(s.identificador_senal || s.fid || r.codigo_elemento || "")}</span></td>
-        <td><span class="chip" style="background:${COL_ACC[r.tipo_intervencion] || "#000"}">${esc(r.tipo_intervencion)}</span>${cambio}</td>
-        <td>${est(r.estado_senal_anterior)} → ${est(resultado(r))}</td>
-        <td>${est(r.estado_soporte_anterior)} → ${est(r.estado_soporte_resultante || (r.tipo_intervencion === "INSTALACION" ? "BUENO" : null))}</td>
-        <td>${esc(r.cuadrilla || "")}</td><td>${esc([r.descripcion_actividad, r.observaciones].filter(Boolean).join(" · "))}</td></tr>`;
-    });
-    x += `</table>`;
-    x += criticas.length
-      ? `<div class="alerta"><b>⚠ Atención:</b> ${criticas.length} señal(es) quedaron en REGULAR o MALO después de la última visita: ` +
-        criticas.map(([g, r]) => { const s = senales[g] || {}; return `${esc(cod(s.tipo_senal))} (ID ${esc(s.identificador_senal || s.fid)}, ${esc(resultado(r))})`; }).join("; ") + `.</div>`
-      : `<div class="ok">✔ Todas las señales intervenidas quedaron en BUENO.</div>`;
-    x += `<h2>Registro fotográfico (${fotos.length})</h2>`;
-    x += fotos.length ? `<div class="fotos">` + fotos.map((f) => { const s = senales[gid(f.r.senal_globalid)] || {};
-        return `<div class="foto"><img src="${esc(f.url)}" loading="eager"><div class="pie">${fmt(f.r.fecha_intervencion)} · ${esc(cod(s.tipo_senal))} · ${esc(f.r.tipo_intervencion)}</div></div>`; }).join("") + `</div>`
-      : `<div style="font-size:11px;color:var(--gris)">Sin fotos en las intervenciones de este informe.</div>`;
-    x += `<div class="pie-doc"><span>Generado desde ArcGIS Online — ${fmt(Date.now(), true)}</span><span>Documento de PRUEBA — no oficial</span></div>`;
-    $("hoja").innerHTML = x;
+  async function listo(u) {
+    $("estado").textContent = "Sesión: " + u; $("entrar").style.display = "none"; $("generar").disabled = false;
+    try {   // conteo por mes (para los botones) y lista de radicados
+      for (const t of Object.keys(HIST)) {
+        const h = await todos(`${CONFIG.servicio}/${t}/query`, { where: "fecha_intervencion IS NOT NULL AND (tipo_intervencion IS NULL OR tipo_intervencion <> 'INVENTARIO')", outFields: "fecha_intervencion", returnGeometry: false });
+        h.forEach((f) => { const d = new Date(f.attributes.fecha_intervencion); const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; CONTEO[k] = (CONTEO[k] || 0) + 1; });
+      }
+      pintarMeses();
+      const r = await todos(`${CONFIG.servicio}/0/query`, { where: "radicado IS NOT NULL", outFields: "radicado,estado_intervencion,fecha_radicado", orderByFields: "fecha_radicado DESC", returnGeometry: false });
+      RADICADOS = r.map((f) => ({ radicado: f.attributes.radicado, estado: f.attributes.estado_intervencion, fecha: f.attributes.fecha_radicado }));
+      pintarRad();
+    } catch (e) { console.warn(e); }
+    if (params.get("radicado") || params.get("mes")) generar();
   }
+
+  $("generar").onclick = generar;
+  async function generar() {
+    $("generar").disabled = true; $("pdf").disabled = true; $("excel").disabled = true;
+    try {
+      let where, tituloInf, etiqueta, periodo;
+      if (SEL.modo === "mes") {
+        const a = SEL.anio, m = SEL.mes, sig = m === 12 ? `${a + 1}-01-01` : `${a}-${String(m + 1).padStart(2, "0")}-01`;
+        where = `fecha_intervencion >= DATE '${a}-${String(m).padStart(2, "0")}-01' AND fecha_intervencion < DATE '${sig}'`;
+        tituloInf = `Reporte mensual de intervenciones – ${titulo(MESES[m - 1])} ${a}`; etiqueta = "Informe mensual"; periodo = `${a}-${String(m).padStart(2, "0")}`;   // 2026-12-18 (ella): título automático
+      } else {
+        if (!SEL.radicado) throw new Error("Escoja un radicado de la lista.");
+        where = `radicado = '${SEL.radicado.replace(/'/g, "''")}'`; tituloInf = `Informe de intervención – Radicado N° ${SEL.radicado}`; etiqueta = "Informe por radicado"; periodo = SEL.radicado;
+      }
+      if (SEL.inv !== "1") where += " AND (tipo_intervencion IS NULL OR tipo_intervencion <> 'INVENTARIO')";
+      where += " AND fecha_intervencion IS NOT NULL";
+      const tablas = SEL.familia ? SEL.familia.split(",").map(Number) : Object.keys(HIST).map(Number);
+      const base = CONFIG.servicio;
+      $("estado").textContent = "Leyendo historiales…";
+      let filas = [];
+      for (const t of tablas) (await todos(`${base}/${t}/query`, { where, outFields: "*", orderByFields: "fecha_intervencion ASC" }))
+        .forEach((f) => filas.push({ t, ...HIST[t], h: f.attributes }));
+      $("estado").textContent = `Leyendo ${filas.length} elementos…`;
+      for (const t of tablas) {
+        const mias = filas.filter((r) => r.t === t), gids = [...new Set(mias.map((r) => limpiar(r.h[HIST[t].clave])).filter(Boolean))], el = {};
+        for (let i = 0; i < gids.length; i += 100) {
+          const lote = gids.slice(i, i + 100).map((g) => `'{${g}}'`).join(",");
+          (await todos(`${base}/${HIST[t].capa}/query`, { where: `globalid IN (${lote})`, outFields: "*", outSR: 4326, returnGeometry: true }))
+            .forEach((f) => { el[limpiar(f.attributes.globalid)] = f; });
+        }
+        mias.forEach((r) => { r.e = el[limpiar(r.h[HIST[t].clave])]; });
+      }
+      filas.forEach((r) => { r.p = puntoDe(r.e && r.e.geometry); });
+      // 2026-12-17: los códigos van sin tildes (INSTALACION); en el informe salen con el nombre del dominio (Instalación)
+      const DOM = {};
+      for (const id of new Set([...tablas, ...tablas.map((t) => HIST[t].capa)])) {
+        const d = await q(`${base}/${id}`, {});
+        (d.fields || []).forEach((f) => { if (f.domain && f.domain.codedValues) { DOM[f.name] = DOM[f.name] || {}; f.domain.codedValues.forEach((c) => { DOM[f.name][c.code] = c.name; }); } });
+      }
+      const et = (campo, v) => (v && DOM[campo] && DOM[campo][v]) || v || "";
+      $("estado").textContent = "Ubicando zonas y barrios…";
+      const pts = filas.map((r) => r.p).filter(Boolean);
+      let zonas = [], barrios = [];
+      if (pts.length) {
+        const env = { xmin: Math.min(...pts.map((p) => p.x)) - .002, ymin: Math.min(...pts.map((p) => p.y)) - .002,
+                      xmax: Math.max(...pts.map((p) => p.x)) + .002, ymax: Math.max(...pts.map((p) => p.y)) + .002, spatialReference: { wkid: 4326 } };
+        const g = { geometry: JSON.stringify(env), geometryType: "esriGeometryEnvelope", inSR: 4326, outSR: 4326, spatialRel: "esriSpatialRelIntersects", returnGeometry: true };
+        zonas = await pub(CONFIG.zonas + "/query", { ...g, where: "1=1", outFields: "Zonas" });
+        barrios = await pub(CONFIG.barrios + "/query", { ...g, where: "1=1", outFields: "NOMBRE" });
+      }
+      if (!window.GROSOR_MANUAL) window.GROSOR_MANUAL = await fetch("simbologia/grosor_manual.json").then((x) => x.json()).catch(() => ({}));
+      filas.forEach((r) => { r.zona = asignar(r.p, zonas, "Zonas"); r.barrio = titulo(asignar(r.p, barrios, "NOMBRE")); });
+      filas.forEach((r) => {
+        const a = (r.e && r.e.attributes) || {};
+        const ts = String(a.tipo_senal || ""), corte = ts.indexOf("- ");
+        const desc = a.tipo_senal ? (corte > -1 ? ts.slice(corte + 2) : ts) : (et("subclase_demarcacion", a.subclase_demarcacion) || et("tipo_scv", a.tipo_scv) || "");
+        r.fila = { fecha: r.h.fecha_intervencion, codigo: a.codigo_interno || "N/A", descripcion: titulo(desc), familia: r.familia,
+          doble: /^DUP/i.test(ts), longitud: r.h.longitud ?? null, ancho: r.h.ancho ?? null, area: r.h.area_m2 ?? null,
+          cantidad: (() => { const v = r.h.cantidad ?? r.h.longitud_intervenida;   // 2026-12-18: 0 queda 0 (antes pasaba a 1); vacío = 1 (2 si es dúplex)
+            return v === null || v === undefined || v === "" ? (/^DUP/i.test(ts) ? 2 : 1) : Number(v); })(),
+          unidad: unidadDe(r.h, r.t),
+          direccion: a.direccion_ubicacion || "", waypoint: waypoint(r.p), barrio: r.barrio, zona: r.zona,
+          patologia: titulo(r.h.tipo_trabajo ? et("tipo_trabajo", r.h.tipo_trabajo) : et("tipo_intervencion", r.h.tipo_intervencion)), detalle: titulo(et("clase_gasto", r.h.clase_gasto || CLASE_GASTO[r.h.tipo_intervencion] || "")),
+          tipo: r.h.tipo_intervencion || "", tipoTxt: et("tipo_intervencion", r.h.tipo_intervencion), pintura: et("pintura_demarcacion", a.pintura_demarcacion), radicado: r.h.radicado || "", cuadrilla: r.h.cuadrilla || "",
+          comentario: r.h.descripcion_actividad || r.h.observacion || "" };
+        // 2026-12-18: FR-10 sin longitud/ancho/área en el historial -> se deducen de la cantidad y del ancho del elemento
+        const F = r.fila, U = String(F.unidad || "").toUpperCase(), lin = /^(ML|M)$/.test(U), sup = /^M2$/.test(U);
+        if (F.ancho === null && lin) { const w = Number(a.grosor_m ?? GROSOR_MANUAL[a.subclase_demarcacion]); if (w > 0) F.ancho = w; }   // grosor del Manual (servicio/medidas.py)
+        if (F.longitud === null && lin) F.longitud = F.cantidad;
+        if (F.area === null) F.area = sup ? F.cantidad : lin && F.ancho ? Math.round(F.cantidad * F.ancho * 100) / 100 : null;
+      });
+      $("estado").textContent = "Buscando fotos…";
+      const tok = (esriId.findCredential(base) || {}).token;
+      for (const t of tablas) {
+        const ids = filas.filter((r) => r.t === t).map((r) => r.h.objectid);
+        if (!ids.length) continue;
+        const d = await q(`${base}/${t}/queryAttachments`, { objectIds: ids.join(","), returnUrl: true });
+        (d.attachmentGroups || []).forEach((gr) => { const r = filas.find((x) => x.t === t && x.h.objectid === gr.parentObjectId); if (!r) return;
+          gr.attachmentInfos.forEach((ai) => { const url = ai.url + (tok ? `?token=${tok}` : ""), n = (String(ai.keywords || "") + " " + String(ai.name || "")).trim().toLowerCase();
+            if (n.startsWith("antes")) r.antes = r.antes || url; else if (n.startsWith("despues")) r.despues = r.despues || url; else r.otra = r.otra || url; }); });
+      }
+      let interv = null;
+      if (SEL.modo === "radicado") { const d = await q(`${base}/0/query`, { where: `radicado = '${SEL.radicado.replace(/'/g, "''")}'`, outFields: "*", returnGeometry: false });
+        interv = d.features && d.features[0] && d.features[0].attributes; }
+      const bar = cuenta(filas, (r) => r.barrio).filter(([k]) => k !== "(sin dato)");
+      // 2026-12-18, ella: "si el reporte es mensual se trata de toda la ciudad": el barrio solo en el informe por radicado
+      if (!$("sector").dataset.editado) $("sector").value = SEL.modo === "radicado" && bar.length ? bar.slice(0, 2).map(([k]) => k).join(" y ") : "Santa Marta";
+      let inventario = null;
+      try { inventario = [];
+        for (const [c, nom] of [[1, "señales verticales"], [2, "demarcaciones por unidad"], [3, "demarcaciones por trazo"], [4, "demarcaciones por área"], [5, "elementos de contención por unidad"], [6, "tramos de contención"]]) {
+          const d = await q(`${base}/${c}/query`, { where: "fase IS NULL OR fase <> 'RETIRADA'", returnCountOnly: true }); if (d.count) inventario.push([nom, d.count]); }
+      } catch (e) { inventario = null; }
+      filas.forEach((r, i) => { r.num = i + 1; });
+      $("estado").textContent = "Revisión de calidad…";
+      let calidad = null;
+      try { calidad = await revisarCalidad(filas, base, SEL.modo === "radicado" ? SEL.radicado : null); } catch (e) { console.warn("calidad", e); }
+      DATOS = { filas, tituloInf, etiqueta, periodo, interv, inventario, calidad, emitido: new Date() };
+      DATOS.grupos = agrupar(filas);
+      pintar(DATOS);
+      $("estado").textContent = `${filas.length} intervenciones.` + (calidad && calidad.length ? ` ${calidad.length} problemas de calidad.` : "");
+      $("pdf").disabled = false; $("excel").disabled = !filas.length; $("listaQgis").disabled = $("cargarQgis").disabled = !DATOS.grupos.length;
+    } catch (e) { console.error(e); $("estado").textContent = "Error: " + e.message; }
+    finally { $("generar").disabled = false; }
+  }
+
+  // --------------------------------------------------------------------------------------------- informe en pantalla
+  const cuenta = (lista, k) => { const m = {}; lista.forEach((x) => { const v = k(x) || "(sin dato)"; m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
+  // DETALLE del FR-07 = clase_gasto del historial. Vacío = "sin clase de gasto": se muestra aparte para corregirlo (no se adivina)
+  const separar = (F) => ({ inv: F.filter((r) => /INVERS/i.test(r.fila.detalle)), mto: F.filter((r) => /MANTEN/i.test(r.fila.detalle)),
+                            ret: F.filter((r) => /RETIRO/i.test(r.fila.detalle)),
+                            sin: F.filter((r) => !/INVERS|MANTEN|RETIRO/i.test(r.fila.detalle)) });
+  const grupoInv = (r) => `${titulo(r.fila.tipoTxt)} · ${r.fila.descripcion}`;
+  function barras(pares, colorDe) { const max = Math.max(1, ...pares.map((p) => p[1]));
+    return `<div class="barras">${pares.map(([k, v]) => { const c = colorDe ? colorDe(k) : CI2.ci2;
+      return `<div>${esc(k)}</div><div><div class="b" style="width:${100 * v / max}%;background:${alfa(c, .5)}"></div></div><div><b>${v}</b></div>`; }).join("")}</div>`; }
+  const seccion = (n, et, tit) => `<div class="sec"><div class="etq">${et}</div><h2><span class="num">${String(n).padStart(2, "0")}</span>${tit}</h2><div class="raya"></div>`;
+  const cabFormato = (f, nombre) => `<div class="formato"><span>${esc(nombre)}</span><span>Código ${f.codigo} · Versión ${f.version} · Emisión ${f.emision}</span></div>`;
+  function tabla07(lista, total) {
+    let x = `<table><tr><th>Fecha</th><th>Código</th><th>Descripción</th><th>Cant.</th><th>Dirección</th><th>Waypoints</th><th>Barrio</th><th>Zona</th><th>Patología</th><th>Detalle</th></tr>`;
+    lista.forEach((r) => { const f = r.fila; x += `<tr><td>${fecha(f.fecha)}</td><td>${esc(f.codigo)}</td><td>${esc(f.descripcion)}</td><td style="white-space:nowrap">${esc(cantTxt(f))}</td><td>${esc(f.direccion)}</td><td style="white-space:nowrap">${esc(f.waypoint)}</td><td>${esc(f.barrio)}</td><td>${esc(f.zona)}</td><td>${esc(f.patologia)}</td><td>${esc(f.detalle)}</td></tr>`; });
+    if (total) totalesPorUnidad(lista).forEach(([u, v]) => { x += `<tr class="total"><td colspan="3">Total ${esc(total)} (${UNI_TXT[u] || u})</td><td style="white-space:nowrap">${cant1(v)} ${UNI_TXT[u] || u}</td><td colspan="6"></td></tr>`; });
+    return x + "</table>"; }
+  function pintar(D) {
+    const F = D.filas;
+    let x = `<div class="cab"><div><div class="etq">${esc(D.etiqueta)}</div><h1>${esc(D.tituloInf)}</h1>
+      <div class="sub">Señalización vial de Santa Marta · ${esc(CONFIG.empresa)} · ${esc(CONFIG.area)}</div></div><img src="ci2-logo.png" alt="CI2"></div>`;
+    if (D.interv) x += `<p class="sub" style="margin-top:12px">Intervención <b>${esc(D.interv.radicado)}</b> · estado ${esc(D.interv.estado_intervencion || "—")} · radicada ${fecha(D.interv.fecha_radicado)}${D.interv.descripcion ? " · " + esc(D.interv.descripcion) : ""}</p>`;
+    x += htmlCalidad(D.calidad);
+    if (!F.length) { $("hoja").innerHTML = x + `<div class="vacio">No hay intervenciones para este filtro.</div>`; return; }
+    const { inv, mto, ret, sin } = separar(F), elementos = new Set(F.map((r) => r.h[r.clave])).size;
+    x += seccion(1, "Resumen", "Lo que se hizo") + `<div class="kpis"><div class="kpi"><b>${F.length}</b><span>Intervenciones</span></div><div class="kpi"><b>${elementos}</b><span>Elementos</span></div>
+      <div class="kpi"><b>${inv.length}</b><span>Inversión</span></div><div class="kpi"><b>${mto.length}</b><span>Mantenimiento${ret.length ? ` · ${ret.length} retiros` : ""}${sin.length ? ` · ${sin.length} sin clase` : ""}</span></div></div>
+      <h3>Por tipo de intervención</h3>${barras(cuenta(F, (r) => titulo(r.fila.tipoTxt)), (k) => color(k.toUpperCase()))}
+      <h3>Por familia</h3>${barras(cuenta(F, (r) => r.familia))}<h3>Por zona</h3>${barras(cuenta(F, (r) => r.zona))}</div>`;
+    x += seccion(2, "Mapa", "Intervenciones por zona") + `<div id="mapa"></div><div class="leyenda">${cuenta(F, (r) => r.fila.tipoTxt).map(([k]) => `<span><i style="background:${color(k)}"></i>${esc(titulo(k))}</span>`).join("")}<span style="color:var(--suave)">Zonas: más intervenciones = verde más intenso</span></div></div>`;
+    x += seccion(3, "Bitácora " + CONFIG.fr07.codigo, "Bitácora de mantenimiento") + cabFormato(CONFIG.fr07, "Reporte de mantenimiento de señalización") +
+      (mto.length ? tabla07(mto, "mantenimiento") : `<p class="sub">Sin mantenimientos.</p>`) +
+      (sin.length ? `<h3 style="color:#c0392b">Sin clase de gasto (${sin.length}) — falta escoger INVERSIÓN o MANTENIMIENTO en el historial</h3>` + tabla07(sin, "sin clase de gasto") : "");
+    if (inv.length) { x += `<h3>Reporte de insumos e inversión</h3>`;
+      cuenta(inv, grupoInv).forEach(([g]) => { x += `<h3 style="color:var(--menta)">${esc(g)}</h3>` + tabla07(inv.filter((r) => grupoInv(r) === g), g); }); }
+    x += `</div>`;
+    const conFoto = F.filter((r) => r.antes || r.despues || r.otra);
+    x += seccion(4, "Registro fotográfico " + CONFIG.fr04.codigo, "Antes y después") +
+      (conFoto.length ? `<div class="fotos">${conFoto.map((r, i) => `<div class="foto"><div class="par"><div><img src="${r.antes || r.otra || ""}" alt=""><div class="pie">ANTES</div></div><div><img src="${r.despues || ""}" alt=""><div class="pie">DESPUÉS</div></div></div>
+        <div class="txt"><b>${i + 1}. ${esc(r.fila.descripcion)}</b> <span class="acc" style="background:${color(r.fila.tipo)}">${esc(r.fila.tipoTxt)}</span><br>${esc(r.fila.direccion)} · ${esc(r.fila.barrio)} · ${esc(r.fila.zona)}<br>${fecha(r.fila.fecha)}${r.fila.comentario ? " · " + esc(r.fila.comentario) : ""}</div></div>`).join("")}</div>`
+        : `<p class="sub">No hay fotos en las intervenciones de este informe.</p>`) + `</div>`;
+    $("hoja").innerHTML = x;
+    dibujarMapa(F);
+  }
+
+  let vista = null;
+  // 2026-12-17: el mapa abre YA encuadrado (zonas con intervenciones + puntos) y la foto para el PDF/Excel se toma
+  // cuando terminó de cargar (antes salía el mundo entero). DATOS.mapaListo = promesa que esperan el PDF y el Excel.
+  function dibujarMapa(F) { DATOS.mapaListo = dibujarMapa2(F).catch((e) => { console.warn("mapa", e); }); }
+  async function dibujarMapa2(F) {
+    if (vista) { vista.destroy(); vista = null; }
+    const pts = F.filter((r) => r.p); if (!pts.length) return;
+    const zonas = await pub(CONFIG.zonas + "/query", { where: "1=1", outFields: "Zonas", outSR: 4326, returnGeometry: true });
+    const n = {}; F.forEach((r) => { if (r.zona) n[r.zona] = (n[r.zona] || 0) + 1; }); const max = Math.max(1, ...Object.values(n));
+    const xs = pts.map((r) => r.p.x), ys = pts.map((r) => r.p.y);
+    zonas.filter((z) => n[z.attributes.Zonas]).forEach((z) => z.geometry.rings.forEach((rg) => rg.forEach(([x, y]) => { xs.push(x); ys.push(y); })));
+    const w = Math.max(Math.max(...xs) - Math.min(...xs), .004), h = Math.max(Math.max(...ys) - Math.min(...ys), .004);
+    const ext = new Extent({ xmin: Math.min(...xs) - w * .12, ymin: Math.min(...ys) - h * .12, xmax: Math.max(...xs) + w * .12, ymax: Math.max(...ys) + h * .12, spatialReference: { wkid: 4326 } });
+    const capaZ = new GraphicsLayer(), capaP = new GraphicsLayer();
+    zonas.forEach((z) => { const k = n[z.attributes.Zonas] || 0;
+      capaZ.add(new Graphic({ geometry: { type: "polygon", rings: z.geometry.rings, spatialReference: { wkid: 4326 } },
+        symbol: { type: "simple-fill", color: [30, 214, 160, k ? 0.18 + 0.42 * k / max : 0.03], outline: { color: [11, 107, 99, 0.75], width: 1.2 } } }));
+      const c = puntoDe(z.geometry); capaZ.add(new Graphic({ geometry: { type: "point", x: c.x, y: c.y, spatialReference: { wkid: 4326 } },
+        symbol: { type: "text", text: k ? `${z.attributes.Zonas}\n${k} interv.` : z.attributes.Zonas, color: k ? "#0a4f47" : "#7d8b89", haloColor: "white", haloSize: 1.5, font: { size: k ? 11 : 8, weight: "bold" } } })); });
+    pts.forEach((r) => capaP.add(new Graphic({ geometry: { type: "point", x: r.p.x, y: r.p.y, spatialReference: { wkid: 4326 } },
+      symbol: { type: "simple-marker", size: 10, color: color(r.fila.tipo), outline: { color: "white", width: 1.5 } } })));
+    const map = new EsriMap({ layers: [new OpenStreetMapLayer({ effect: "grayscale(100%) brightness(108%) contrast(92%) opacity(75%)" }), capaZ, capaP] });
+    vista = new MapView({ container: "mapa", map, extent: ext, ui: { components: ["zoom"] }, constraints: { snapToZoom: false } });
+    await vista.when();
+    await vista.goTo(ext, { animate: false });
+    await reactiveUtils.whenOnce(() => !vista.updating);
+    await new Promise((res) => setTimeout(res, 800));
+    await reactiveUtils.whenOnce(() => !vista.updating);
+    DATOS.mapa = (await vista.takeScreenshot({ format: "png", width: 1600, height: 900 })).dataUrl;
+  }
+
+  // ============================================================================================ PLANOS (dos caminos)
+  // 2026-12-17 (ella): "las dos opciones, en línea o QGIS, por si el PC no tiene QGIS".
+  //  - En línea: el mapa web del portal (CONFIG.mapaWeb, simbología web aprobada: placas PNG, demarcación) fotografiado
+  //    por grupo de intervenciones cercanas, con cada intervención encerrada en el color de su operación y numerada.
+  //  - QGIS (exacta al Manual): "Lista para QGIS" baja los grupos; el kit (reportes/kit_qgis) hace un PNG por grupo con el
+  //    proyecto liviano; "Cargar planos QGIS" los mete en el PDF y el Excel en lugar de los de línea.
+  const M_LAT = 110540, mLon = (lat) => 111320 * Math.cos(lat * Math.PI / 180);
+  function agrupar(F, dist = 80) {   // grupos de intervenciones a menos de "dist" metros entre sí (encadenadas)
+    const pts = F.filter((r) => r.p), libre = new Set(pts), grupos = [];
+    const d = (a, b) => Math.hypot((a.p.x - b.p.x) * mLon(a.p.y), (a.p.y - b.p.y) * M_LAT);
+    while (libre.size) {
+      const semilla = libre.values().next().value, g = [semilla]; libre.delete(semilla);
+      for (let i = 0; i < g.length; i++) for (const o of [...libre]) if (d(g[i], o) <= dist) { g.push(o); libre.delete(o); }
+      // 2026-12-18: el encuadre toma TODA la geometría del elemento (una línea larga no puede quedar cortada)
+      const vs = g.flatMap((r) => { const ge = r.e && r.e.geometry; if (!ge) return [[r.p.x, r.p.y]];
+        if (ge.paths) return ge.paths.flat(); if (ge.rings) return ge.rings.flat(); return [[r.p.x, r.p.y]]; });
+      const xs = vs.map((v) => v[0]), ys = vs.map((v) => v[1]), lat = ys[0];
+      // 2026-12-19 (ella: "el mayor zoom posible a la zona intervenida"): lo intervenido + aire justo (10 m por lado si
+      // hay señales verticales, porque la placa se dibuja a ~6 m del poste; 5 m si no), mínimo 22 m de ancho
+      const aire = g.some((r) => r.e && r.e.geometry && r.e.geometry.x !== undefined && r.e.geometry.x !== null) ? 20 : 10;
+      let w = (Math.max(...xs) - Math.min(...xs)) * mLon(lat) + aire, h = (Math.max(...ys) - Math.min(...ys)) * M_LAT + aire;
+      w = Math.max(w, 22, h * 16 / 9); h = w * 9 / 16;
+      const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+      const bar = cuenta(g, (r) => r.barrio).filter(([k]) => k !== "(sin dato)").map(([k]) => k);
+      grupos.push({ filas: g.sort((a, b) => a.num - b.num), titulo: `${bar.slice(0, 2).join(" y ") || "Sin barrio"} · ${[...new Set(g.map((r) => r.zona).filter(Boolean))].join(", ")} · ${g.length} intervenc${g.length === 1 ? "ión" : "iones"}`,
+        ext: { xmin: cx - w / 2 / mLon(lat), xmax: cx + w / 2 / mLon(lat), ymin: cy - h / 2 / M_LAT, ymax: cy + h / 2 / M_LAT }, ancho_m: Math.round(w) });
+    }
+    return grupos.sort((a, b) => a.filas[0].num - b.filas[0].num);
+  }
+  let pVista = null, pResalte = null;
+  // 2026-12-17 (ella): el plano lleva NORTE, ESCALA y COORDENADAS. Se dibujan sobre la foto del mapa (Web Mercator:
+  // meridianos y paralelos son rectas). Coordenadas en grados y minutos (como los waypoints del FR-07).
+  const aGeo = (x, y) => ({ lon: x / 6378137 * 180 / Math.PI, lat: (2 * Math.atan(Math.exp(y / 6378137)) - Math.PI / 2) * 180 / Math.PI });
+  const gm = (v, pos, neg) => { const a = Math.abs(v), g = Math.floor(a); return `${g}°${((a - g) * 60).toFixed(2)}'${v >= 0 ? pos : neg}`; };
+  // 2026-12-19 (ella): cada elemento del plano se une con una línea delgada y transparente a su número, en una columna a la derecha
+  function llamadas(g) {
+    return (cx, P, u, { M, W, H }) => {
+      const mitad = (r) => { const ge = r.e && r.e.geometry; if (!ge || !ge.paths) return [r.p.x, r.p.y];   // a mitad del largo de la línea
+        const v = ge.paths.flat(), d = [0]; for (let i = 1; i < v.length; i++) d.push(d[i - 1] + Math.hypot(v[i][0] - v[i - 1][0], v[i][1] - v[i - 1][1]));
+        const m = d[d.length - 1] / 2, i = Math.max(1, d.findIndex((x) => x >= m)), t = (m - d[i - 1]) / ((d[i] - d[i - 1]) || 1);
+        return [v[i - 1][0] + t * (v[i][0] - v[i - 1][0]), v[i - 1][1] + t * (v[i][1] - v[i - 1][1])]; };
+      const els = g.filas.filter((r) => r.p).map((r) => { const [x, y] = P(...aMerc(...mitad(r))); return { r, x, y }; })
+        .filter((o) => o.x >= M && o.x <= M + W && o.y >= M && o.y <= M + H);
+      if (!els.length) return;
+      // 2026-12-20 (ella): los números alrededor del mapa, cerca del borde pero sin tocarlo, en distintos lados, sin tapar
+      // el norte ni la escala. Puestos posibles cada (lado + 8u) en un rectángulo interior; cada elemento toma, en el orden
+      // en que aparece al girar alrededor del grupo, el puesto libre más cercano a su dirección (así las líneas no se cruzan).
+      const lado = 20 * u, d = 14 * u + lado / 2, sep = lado + 8 * u, X0 = M + d, X1 = M + W - d, Y0 = M + d, Y1 = M + H - d;
+      const prohibido = [[M + W - 78 * u, M, 78 * u, 82 * u], [M, M + H - 64 * u, W * 0.22 + 52 * u, 64 * u]];
+      const libre = (x, y) => !prohibido.some(([a, b, w, h]) => x + lado / 2 + 4 * u > a && x - lado / 2 - 4 * u < a + w && y + lado / 2 + 4 * u > b && y - lado / 2 - 4 * u < b + h);
+      const puestos = [];
+      for (let x = X0; x <= X1 + .1; x += sep) { puestos.push([x, Y0]); puestos.push([x, Y1]); }
+      for (let y = Y0 + sep; y <= Y1 - sep + .1; y += sep) { puestos.push([X0, y]); puestos.push([X1, y]); }
+      const C = [els.reduce((a, o) => a + o.x, 0) / els.length, els.reduce((a, o) => a + o.y, 0) / els.length];
+      const ang = (x, y) => Math.atan2(y - C[1], x - C[0]);
+      const P2 = puestos.filter(([x, y]) => libre(x, y)).map(([x, y]) => ({ x, y, a: ang(x, y) })).sort((p, q) => p.a - q.a);
+      const ord = els.map((o, i) => ({ ...o, a: (Math.hypot(o.x - C[0], o.y - C[1]) < 1 ? -Math.PI + 2 * Math.PI * i / els.length : ang(o.x, o.y)) })).sort((p, q) => p.a - q.a);
+      const dA = (p, q) => { const t = Math.abs(p - q) % (2 * Math.PI); return Math.min(t, 2 * Math.PI - t); };
+      const n = P2.length, usado = new Array(n).fill(false);
+      let k0 = -1, prev = -1;
+      ord.forEach((o, i) => {
+        if (i === 0) { let mj = 0; P2.forEach((p, j) => { if (dA(p.a, o.a) < dA(P2[mj].a, o.a)) mj = j; }); k0 = prev = mj; }
+        else { let mj = -1; for (let s = 1; s < n; s++) { const j = (prev + s) % n; if (j === k0) break; if (usado[j]) continue;
+            if (mj < 0 || dA(P2[j].a, o.a) < dA(P2[mj].a, o.a)) mj = j; else if (dA(P2[j].a, o.a) > dA(P2[mj].a, o.a) + 0.6) break; }
+          if (mj < 0) return; prev = mj; }
+        usado[prev] = true; o.lx = P2[prev].x - lado / 2; o.ly = P2[prev].y; o.cx = P2[prev].x; });
+      const conPuesto = ord.filter((o) => o.lx !== undefined);
+      conPuesto.forEach((o) => { cx.beginPath(); cx.moveTo(o.x, o.y); cx.lineTo(o.cx, o.ly);
+        cx.strokeStyle = "rgba(0,60,50,.3)"; cx.lineWidth = .8 * u; cx.stroke();
+        cx.beginPath(); cx.arc(o.x, o.y, 1.3 * u, 0, 2 * Math.PI); cx.fillStyle = "rgba(0,60,50,.55)"; cx.fill(); });   // punto muy pequeño
+      ord.splice(0, ord.length, ...conPuesto);
+      ord.forEach((o) => { const c = color(o.r.fila.tipo), x = o.lx, y = o.ly - lado / 2;
+        cx.fillStyle = c; cx.strokeStyle = "#ffffff"; cx.lineWidth = 1.5 * u; cx.beginPath();
+        if (cx.roundRect) cx.roundRect(x, y, lado, lado, 3 * u); else cx.rect(x, y, lado, lado); cx.fill(); cx.stroke();
+        cx.fillStyle = "#ffffff"; cx.font = `700 ${Math.round(11 * u)}px Montserrat, Arial, sans-serif`; cx.textAlign = "center"; cx.textBaseline = "middle";
+        cx.fillText(String(o.r.num), x + lado / 2, o.ly + .5 * u); });
+    };
+  }
+  async function decorarPlano(url, ext, g) {   // 2026-12-18: el mismo marco de las figuras (EPSG:9377, norte, escala, leyenda)
+    const tipos = [...new Set(g.filas.map((r) => r.fila.tipo || "OTRO"))];
+    return (await marcoCartografico({ url, ext: { xmin: ext.xmin, ymin: ext.ymin, xmax: ext.xmax, ymax: ext.ymax } }, { anchoMm: 190, encima: llamadas(g),
+      leyenda: [{ titulo: "Trabajo del informe", items: tipos.map((t) => ({ tipo: "punto", color: color(t), texto: titulo(nomTipo(g.filas, t)) })) }] })).url;
+  }
+  // ---------------------------------------------------------------- PLANOS CON LA SIMBOLOGÍA DE QGIS (2026-12-18)
+  // Ella: "un HTML puede reproducir la simbología de QGIS". simbologia/motor_qgis.js ejecuta las MISMAS reglas del
+  // proyecto QGIS liviano (volcadas con simbologia/volcar_simbologia.py y partidas por categoría con partir_simbologia.py).
+  // Plano = satélite libre al 50 % + halo del color de la operación SOLO bajo lo que hizo el informe + símbolos QGIS +
+  // número de la fila. El halo de "acción" del propio estilo se apaga (accion = null) para que no marque otras cosas.
+  const CAPA_Q = { 1: "senalizacion_vertical", 2: "demarcacion_unidad", 3: "demarcacion_trazo", 4: "demarcacion_area", 5: "contencion_unidad", 6: "contencion_trazo" };
+  const ORDEN_Q = [4, 6, 3, 5, 2, 1];   // de abajo hacia arriba, como el proyecto
+  let SIMB = null; const SIMB_SYM = {};
+  async function simbologiaQGIS() {
+    if (SIMB) return SIMB;
+    const [idx, lista] = await Promise.all(["simbologia/simbolos/indice.json", "simbologia/svg_lista.json"].map((u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); })));
+    MotorQGIS.configurar({ base: "simbologia", lista }); return (SIMB = idx); }
+  const simboloQ = (arch) => SIMB_SYM[arch] || (SIMB_SYM[arch] = fetch("simbologia/simbolos/" + arch).then((r) => r.json()));
+  const esriAGeoJSON = (g) => !g ? null : g.x !== undefined ? (g.x === null ? null : { type: "Point", coordinates: [g.x, g.y] })
+    : g.paths ? (g.paths.length === 1 ? { type: "LineString", coordinates: g.paths[0] } : { type: "MultiLineString", coordinates: g.paths })
+    : g.rings ? { type: "Polygon", coordinates: g.rings } : null;
+  const rgbaDe = (hex, a) => { const h = hex.replace("#", ""); return `rgba(${parseInt(h.slice(0, 2), 16)},${parseInt(h.slice(2, 4), 16)},${parseInt(h.slice(4, 6), 16)},${a})`; };
+  // 2026-12-19 (ella): "copiar fielmente la simbología de QGIS" (el poste y la base salen con el color de la acción),
+  // "quitar los números", "a color solo lo de la intervención, el resto con transparencia al 50 %". Lo del informe se
+  // dibuja con la acción que se hizo (accion = la del informe), lo demás sin acción y al 50 %. Sin halo ni números.
+  const codAcc = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  async function planoQGIS(g, op = {}) {
+    const MW = op.ancho || 1800, MH = op.alto || 1012;
+    const [ax, ay] = aMerc(g.ext.xmin, g.ext.ymin), [bx, by] = aMerc(g.ext.xmax, g.ext.ymax);
+    const ext = aspecto({ xmin: ax, ymin: ay, xmax: bx, ymax: by }, MW / MH);
+    const idx = await simbologiaQGIS(), env = JSON.stringify({ ...ext, spatialReference: { wkid: 3857 } });
+    const delInforme = {}; g.filas.forEach((r) => { if (r.e && r.e.attributes) delInforme[limpiar(r.e.attributes.globalid)] = codAcc(r.fila.tipo); });
+    const fondo = [], informe = [], hallados = new Set();
+    for (const n of ORDEN_Q) {
+      const nom = CAPA_Q[n], RQ = idx[nom]; if (!RQ) continue;
+      const fs = op.datos ? (op.datos[n] || []) : await todos(`${CONFIG.servicio}/${n}/query`, { where: "1=1", geometry: env, geometryType: "esriGeometryEnvelope", inSR: 3857,
+        spatialRel: "esriSpatialRelIntersects", outFields: "*", outSR: 3857, returnGeometry: true });
+      const fa = [], fi = [], sims = {};
+      for (const f of fs) { const geo = esriAGeoJSON(f.geometry); if (!geo) continue;
+        const gid = limpiar(f.attributes.globalid), esDel = gid in delInforme;
+        // 2026-12-19 (ella: "el resaltado debería ser solo un poco más ancho que el elemento", con transparencia): la banda
+        // ancha de acción del estilo se apaga; solo la vertical conserva la acción (poste y base del color, como QGIS)
+        const it = { a: { ...f.attributes, accion: esDel && n === 1 ? delInforme[gid] : null }, g: geo, acc: esDel ? delInforme[gid] : null };
+        (esDel ? fi : fa).push(it); if (esDel) hallados.add(gid);
+        const k = MotorQGIS.clave(RQ.atributo, it.a, geo); if (k !== null && !(k in sims) && RQ.claves[k]) sims[k] = await simboloQ(RQ.claves[k]); }
+      const ren = { atributo: RQ.atributo, simbolos: sims };
+      fondo.push({ nombre: nom, renderer: ren, features: fa }); informe.push({ nombre: nom, renderer: ren, features: fi });
+    }
+    // 1) símbolos QGIS: lo demás y lo del informe en lienzos aparte, transparentes
+    const lienzo = async (capas) => { const cs = document.createElement("canvas"); cs.width = MW; cs.height = MH;
+      const res = await MotorQGIS.dibujarMapa(cs.getContext("2d"), ext, capas, { fondo: "transparente", variables: { tamano_senal: 6 } });
+      if (res.errores.length) console.warn("motor QGIS:", res.errores.slice(0, 8)); return [cs, res.errores]; };
+    const [csF, errF] = await lienzo(fondo), [csI, errI] = await lienzo(informe);
+    // borde de resalte: la silueta de lo intervenido de cada acción, engordada ~0,3 m y transparente, debajo del símbolo
+    const kTer = 1 / Math.cos(((g.ext.ymin + g.ext.ymax) / 2) * Math.PI / 180), mPxR = (ext.xmax - ext.xmin) / MW;
+    const rPx = Math.max(3, Math.min(14, 0.3 * kTer / mPxR)), resaltes = [];
+    for (const A of [...new Set(informe.flatMap((cp) => cp.features.map((f) => f.acc)))]) {
+      const [cA] = await lienzo(informe.map((cp) => ({ ...cp, features: cp.features.filter((f) => f.acc === A) })));
+      const s = document.createElement("canvas"); s.width = MW; s.height = MH; const sx = s.getContext("2d");
+      for (let i = 0; i < 16; i++) { const an = i * Math.PI / 8; sx.drawImage(cA, rPx * Math.cos(an), rPx * Math.sin(an)); }
+      sx.globalCompositeOperation = "source-in"; sx.fillStyle = color(A); sx.fillRect(0, 0, MW, MH);
+      resaltes.push(s);
+    }
+    // 2) satélite libre (Esri World Imagery) al 50 % sobre blanco
+    const cv = document.createElement("canvas"); cv.width = MW; cv.height = MH; const c = cv.getContext("2d");
+    c.fillStyle = "#fff"; c.fillRect(0, 0, MW, MH);
+    const RT = 6378137, mPx = (ext.xmax - ext.xmin) / MW, px = (x, y) => [(x - ext.xmin) / mPx, (ext.ymax - y) / mPx];
+    // Esri devuelve un recuadro gris ("Map data not yet available") donde no hay imagen a ese detalle: se prueba el nivel
+    // siguiente hasta que la imagen tenga textura (2026-12-18, Z 22 salía gris a nivel 19).
+    const sat = document.createElement("canvas"); sat.width = MW; sat.height = MH; const sc = sat.getContext("2d", { willReadFrequently: true });
+    const plana = () => { const d = sc.getImageData(0, 0, MW, MH).data; let n = 0, s = 0, s2 = 0;
+      for (let i = 0; i < d.length; i += 4 * 997) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; n++; s += v; s2 += v * v; }
+      return Math.sqrt(Math.max(0, s2 / n - (s / n) ** 2)) < 6; };
+    const zMax = Math.max(12, Math.min(19, Math.ceil(Math.log2(2 * Math.PI * RT / 256 / mPx))));
+    for (let z = zMax; z >= Math.max(12, zMax - 4); z--) {
+      const T = 2 * Math.PI * RT / 2 ** z;
+      const tx0 = Math.floor((ext.xmin + Math.PI * RT) / T), tx1 = Math.floor((ext.xmax + Math.PI * RT) / T), ty0 = Math.floor((Math.PI * RT - ext.ymax) / T), ty1 = Math.floor((Math.PI * RT - ext.ymin) / T);
+      sc.clearRect(0, 0, MW, MH); const tes = [];
+      for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) tes.push(new Promise((ok) => { const im = new Image(); im.crossOrigin = "anonymous";
+        im.onload = () => { const [a, b] = px(tx * T - Math.PI * RT, Math.PI * RT - ty * T); sc.drawImage(im, a, b, T / mPx + .5, T / mPx + .5); ok(); }; im.onerror = ok;
+        im.src = `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${ty}/${tx}`; }));
+      await Promise.all(tes);
+      if (!plana()) break;
+    }
+    c.save(); c.globalAlpha = 0.5; c.drawImage(sat, 0, 0); c.restore();
+    // 3) lo demás al 50 %, encima lo del informe a color
+    c.save(); c.globalAlpha = 0.5; c.drawImage(csF, 0, 0); c.restore();
+    c.save(); c.globalAlpha = 0.45; resaltes.forEach((s) => c.drawImage(s, 0, 0)); c.restore();
+    c.drawImage(csI, 0, 0);
+    // lo del informe que no está en el servicio (sin geometría): un punto del color de la acción
+    const k = 1 / Math.cos(((g.ext.ymin + g.ext.ymax) / 2) * Math.PI / 180);
+    g.filas.forEach((r) => { if (r.e && hallados.has(limpiar(r.e.attributes.globalid))) return; if (!r.p) return;
+      const [X, Y] = aMerc(r.p.x, r.p.y), [a, b] = px(X, Y); c.save(); c.fillStyle = color(r.fila.tipo); c.strokeStyle = "#fff"; c.lineWidth = 2;
+      c.beginPath(); c.arc(a, b, Math.max(6, 0.8 * k / mPx), 0, 2 * Math.PI); c.fill(); c.stroke(); c.restore(); });
+    return { url: cv.toDataURL("image/jpeg", 0.92), ext, errores: errF.concat(errI) };
+  }
+  // 2026-12-19 (ella): registro fotográfico en 3 columnas: ANTES, DESPUÉS y un mapa pequeño con la simbología de QGIS
+  // donde el elemento sale a color y lo demás atenuado. Los elementos se traen una sola vez por grupo (zona del plano).
+  async function traerDatos(ext) {
+    const [ax, ay] = aMerc(ext.xmin, ext.ymin), [bx, by] = aMerc(ext.xmax, ext.ymax);
+    const env = JSON.stringify({ xmin: ax, ymin: ay, xmax: bx, ymax: by, spatialReference: { wkid: 3857 } }), out = {};
+    for (const n of ORDEN_Q) out[n] = await todos(`${CONFIG.servicio}/${n}/query`, { where: "1=1", geometry: env, geometryType: "esriGeometryEnvelope", inSR: 3857,
+      spatialRel: "esriSpatialRelIntersects", outFields: "*", outSR: 3857, returnGeometry: true });
+    return out;
+  }
+  function extElemento(r, aspecto = 600 / 420) {
+    const ge = r.e && r.e.geometry, vs = !ge ? [[r.p.x, r.p.y]] : ge.paths ? ge.paths.flat() : ge.rings ? ge.rings.flat() : [[ge.x, ge.y]];
+    const xs = vs.map((v) => v[0]), ys = vs.map((v) => v[1]), lat = (Math.min(...ys) + Math.max(...ys)) / 2;
+    // 2026-12-19: más cerca (el símbolo se veía muy pequeño); la vertical necesita ~9 m porque la placa va a 6 m del poste
+    const punto = ge && ge.x !== undefined && ge.x !== null, vertical = punto && r.e.attributes && "tipo_senal" in r.e.attributes;
+    const aire = vertical ? 20 : punto ? 8 : 6;
+    let w = (Math.max(...xs) - Math.min(...xs)) * mLon(lat) + aire, h = (Math.max(...ys) - Math.min(...ys)) * M_LAT + aire;
+    w = Math.max(w, vertical ? 22 : 12, h * aspecto); h = w / aspecto;
+    const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    return { xmin: cx - w / 2 / mLon(lat), xmax: cx + w / 2 / mLon(lat), ymin: cy - h / 2 / M_LAT, ymax: cy + h / 2 / M_LAT };
+  }
+  // 2026-12-19 (ella): mini mapa de la ciudad dentro del mapa de ubicación: zonas con línea muy fina y relleno, y un punto en el sitio
+  async function miniMapa(url, r) {
+    let zs = []; try { zs = await zonas3857(); } catch (e) { return url; }
+    if (!zs.length || !r.p) return url;
+    const img = await createImageBitmap(await (await fetch(url)).blob()), c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const cj = caja(zs.flatMap((z) => z.geometry.rings), 0.04), k = img.width / 600;
+    let iw = 150 * k, ih = iw * (cj.ymax - cj.ymin) / (cj.xmax - cj.xmin); if (ih > 185 * k) { ih = 185 * k; iw = ih * (cj.xmax - cj.xmin) / (cj.ymax - cj.ymin); }
+    const ix = 8 * k, iy = 8 * k, Q = (x, y) => [ix + (x - cj.xmin) / (cj.xmax - cj.xmin) * iw, iy + (cj.ymax - y) / (cj.ymax - cj.ymin) * ih];
+    const [px, py] = aMerc(r.p.x, r.p.y);
+    const dentro = (rg) => { let o = false; for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) { const [xi, yi] = rg[i], [xj, yj] = rg[j];
+      if ((yi > py) !== (yj > py) && px < (xj - xi) * (py - yi) / (yj - yi) + xi) o = !o; } return o; };
+    g.fillStyle = "rgba(255,255,255,.93)"; g.fillRect(ix - 4 * k, iy - 4 * k, iw + 8 * k, ih + 8 * k);
+    g.strokeStyle = "#00503a"; g.lineWidth = .8 * k; g.strokeRect(ix - 4 * k, iy - 4 * k, iw + 8 * k, ih + 8 * k);
+    zs.forEach((z) => { const suya = z.geometry.rings.some(dentro);
+      z.geometry.rings.forEach((rg) => { g.beginPath(); rg.forEach(([x, y], i) => { const [a, b] = Q(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath();
+        g.fillStyle = suya ? "#5fbfa3" : "#e3efeb"; g.fill(); g.strokeStyle = "#5f8f84"; g.lineWidth = .35 * k; g.stroke(); }); });
+    const [qx, qy] = Q(px, py);
+    g.beginPath(); g.arc(qx, qy, 4.2 * k, 0, 2 * Math.PI); g.fillStyle = "#d62828"; g.fill(); g.strokeStyle = "#ffffff"; g.lineWidth = 1.4 * k; g.stroke();
+    return c.toDataURL("image/jpeg", 0.9);
+  }
+  async function mapasFoto(D, lista) {
+    const out = {}, quedan = new Set(lista.filter((r) => r.p));
+    const grupos = (D.grupos && D.grupos.length) ? D.grupos : [{ filas: lista, ext: null }];
+    let i = 0;
+    for (const g of grupos) {
+      const rs = g.filas.filter((r) => quedan.has(r)); if (!rs.length) continue;
+      const exts = rs.map((r) => extElemento(r));
+      const caja = { xmin: Math.min(...exts.map((e) => e.xmin)), ymin: Math.min(...exts.map((e) => e.ymin)), xmax: Math.max(...exts.map((e) => e.xmax)), ymax: Math.max(...exts.map((e) => e.ymax)) };
+      const datos = await traerDatos(caja);
+      for (let j = 0; j < rs.length; j++) { $("estado").textContent = `Dibujando el mapa de la foto ${++i} de ${quedan.size}…`;
+        try { out[rs[j].num] = await miniMapa((await planoQGIS({ filas: [rs[j]], ext: exts[j] }, { ancho: 600, alto: 420, datos })).url, rs[j]); } catch (e) { console.warn("mapa de foto", e); } }
+    }
+    return out;
+  }
+  async function planosEnLinea(D) {
+    if (D.planosQGIS) return D.planosQGIS;
+    if (D.planos) return D.planos;
+    if (!D.grupos || !D.grupos.length) return [];
+    try {
+      await Promise.all(["700 20px Arimo", "700 20px Montserrat"].map((f) => document.fonts.load(f)));
+      const out = []; let i = 0;
+      for (const g of D.grupos) { $("estado").textContent = `Dibujando el plano ${++i} de ${D.grupos.length} con la simbología de QGIS…`;
+        const p = await planoQGIS(g); out.push(await decorarPlano(p.url, p.ext, g)); }
+      D.planos = out; D.planosFuente = "qgis-web"; return out;
+    } catch (e) { console.warn("planos con simbología QGIS: se usa el mapa web", e);   // 2026-12-18: que se vea, no en silencio
+      alert("Los planos con la simbología de QGIS fallaron (" + (e && e.message || e) + "). Se usarán los del mapa web."); }
+    return planosMapaWeb(D);
+  }
+  async function planosMapaWeb(D) {   // camino anterior (mapa web del portal), solo si falla el de QGIS
+    $("estado").textContent = `Dibujando ${D.grupos.length} plano(s) con el mapa web…`;
+    if (!pVista) {
+      const wm = new WebMap({ portalItem: { id: CONFIG.mapaWeb, portal: { url: CONFIG.portal } } });
+      pResalte = new GraphicsLayer({ title: "Intervenciones del informe" });
+      pVista = new MapView({ container: "planosMapa", map: wm, ui: { components: [] }, constraints: { snapToZoom: false, rotationEnabled: false } });
+      await pVista.when(); wm.add(pResalte);
+    }
+    const out = [];
+    for (const g of D.grupos) {
+      pResalte.removeAll();
+      g.filas.forEach((r) => { const geo = { type: "point", x: r.p.x, y: r.p.y, spatialReference: { wkid: 4326 } }, c = color(r.fila.tipo);
+        // anillo blanco + anillo del color de la operación, y el número en una "placa" del mismo color (fuente por defecto del servidor)
+        pResalte.add(new Graphic({ geometry: geo, symbol: { type: "simple-marker", size: 44, color: [0, 0, 0, 0], outline: { color: [255, 255, 255, 0.95], width: 7 } } }));
+        pResalte.add(new Graphic({ geometry: geo, symbol: { type: "simple-marker", size: 44, color: [0, 0, 0, 0], outline: { color: c, width: 4 } } }));
+        pResalte.add(new Graphic({ geometry: geo, symbol: { type: "simple-marker", style: "square", size: 22, color: c, outline: { color: "white", width: 1.5 }, xoffset: 24, yoffset: 24 } }));
+        pResalte.add(new Graphic({ geometry: geo, symbol: { type: "text", text: String(r.num), color: "white", xoffset: 24, yoffset: 18, font: { size: 13, weight: "bold" } } })); });
+      await pVista.goTo(new Extent({ ...g.ext, spatialReference: { wkid: 4326 } }), { animate: false });
+      await reactiveUtils.whenOnce(() => !pVista.updating);
+      await new Promise((res) => setTimeout(res, 1500));
+      await reactiveUtils.whenOnce(() => !pVista.updating);
+      const foto = await pVista.takeScreenshot({ format: "jpg", quality: 92, width: 1800, height: 1012 });
+      out.push(await decorarPlano(foto.dataUrl, pVista.extent, g));
+    }
+    D.planos = out; D.planosFuente = "web"; D.fuentePlano = FUENTE_PLANO_WEB;
+    return out;
+  }
+  // lista para el kit de QGIS
+  $("listaQgis").onclick = () => {
+    if (!DATOS || !DATOS.grupos) return;
+    const lista = { informe: DATOS.tituloInf, periodo: DATOS.periodo, servicio: CONFIG.servicio, generado: new Date().toISOString(),
+      tamano_px: [1800, 1012], grupos: DATOS.grupos.map((g, i) => ({ n: i + 1, titulo: g.titulo, ext_4326: g.ext,
+        puntos: g.filas.map((r) => ({ num: r.num, x: r.p.x, y: r.p.y, tipo: r.fila.tipo, tipo_txt: r.fila.tipoTxt, color: color(r.fila.tipo), descripcion: r.fila.descripcion, direccion: r.fila.direccion })) })) };
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(lista, null, 1)], { type: "application/json" }));
+    a.download = `lista_qgis_${DATOS.periodo.replace(/[^\w-]/g, "_")}.json`; a.click();
+    $("estado").textContent = `Lista para QGIS: ${lista.grupos.length} plano(s). Córrala con el kit de QGIS.`;
+  };
+  $("cargarQgis").onclick = () => $("archivosQgis").click();
+  $("archivosQgis").onchange = async (ev) => {
+    const fs = [...ev.target.files].filter((f) => /\.(png|jpe?g)$/i.test(f.name)).sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }));
+    if (!DATOS || !fs.length) return;
+    DATOS.planosQGIS = await Promise.all(fs.map((f) => new Promise((ok) => { const rd = new FileReader(); rd.onload = () => ok(rd.result); rd.readAsDataURL(f); })));
+    DATOS.planosFuente = "qgis";
+    const n = (DATOS.grupos || []).length;
+    $("estado").textContent = `Planos de QGIS cargados: ${fs.length}` + (n && fs.length !== n ? ` (la lista tenía ${n}; revise que sean del mismo informe)` : ".");
+    ev.target.value = "";
+  };
+
+  // ============================================================================================ FIGURAS DEL INFORME
+  // 2026-12-18 (ella): todos los mapas con norte, coordenadas en el marco (MAGNA-SIRGAS / Origen Nacional, EPSG:9377),
+  // barra de escala, "Figura N. título" con la fuente debajo y leyenda explícita (rangos, no "más verde = más").
+  //  - Figura 1 (1.6): solo las zonas de operación, toda la ciudad.
+  //  - Figura 2 (1.8): mensual = intensidad por zona (rangos) + barras por zona de lo que se hizo; radicado = acercamiento
+  //    al radicado con la intervención y un mapa pequeño de localización en la ciudad.
+  //  - Planos (1.9): el mismo marco cartográfico.
+  // EPSG:9377 en JS propio (la proyección de la API se quedaba cargando): TM, GRS80, lat0 4°, lon0 -73°, k0 0,9992,
+  // FE 5 000 000, FN 2 000 000. Comprobado contra pyproj: igual al milímetro.
+  const TM9377 = (() => { const a = 6378137, f = 1 / 298.257222101, e2 = f * (2 - f), ep2 = e2 / (1 - e2), k0 = 0.9992, FE = 5e6, FN = 2e6;
+    const r = Math.PI / 180, lat0 = 4 * r, lon0 = -73 * r;
+    const M = (p) => a * ((1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256) * p - (3 * e2 / 8 + 3 * e2 ** 2 / 32 + 45 * e2 ** 3 / 1024) * Math.sin(2 * p)
+      + (15 * e2 ** 2 / 256 + 45 * e2 ** 3 / 1024) * Math.sin(4 * p) - (35 * e2 ** 3 / 3072) * Math.sin(6 * p));
+    const M0 = M(lat0);
+    function ida(lon, lat) { const p = lat * r, l = lon * r, N = a / Math.sqrt(1 - e2 * Math.sin(p) ** 2), T = Math.tan(p) ** 2, C = ep2 * Math.cos(p) ** 2, A = (l - lon0) * Math.cos(p);
+      const x = k0 * N * (A + (1 - T + C) * A ** 3 / 6 + (5 - 18 * T + T * T + 72 * C - 58 * ep2) * A ** 5 / 120);
+      const y = k0 * (M(p) - M0 + N * Math.tan(p) * (A * A / 2 + (5 - T + 9 * C + 4 * C * C) * A ** 4 / 24 + (61 - 58 * T + T * T + 600 * C - 330 * ep2) * A ** 6 / 720));
+      return [FE + x, FN + y]; }
+    function vuelta(E, Nn) { const e1 = (1 - Math.sqrt(1 - e2)) / (1 + Math.sqrt(1 - e2)), m = M0 + (Nn - FN) / k0, mu = m / (a * (1 - e2 / 4 - 3 * e2 ** 2 / 64 - 5 * e2 ** 3 / 256));
+      const p1 = mu + (3 * e1 / 2 - 27 * e1 ** 3 / 32) * Math.sin(2 * mu) + (21 * e1 ** 2 / 16 - 55 * e1 ** 4 / 32) * Math.sin(4 * mu) + (151 * e1 ** 3 / 96) * Math.sin(6 * mu) + (1097 * e1 ** 4 / 512) * Math.sin(8 * mu);
+      const N1 = a / Math.sqrt(1 - e2 * Math.sin(p1) ** 2), T1 = Math.tan(p1) ** 2, C1 = ep2 * Math.cos(p1) ** 2, R1 = a * (1 - e2) / (1 - e2 * Math.sin(p1) ** 2) ** 1.5, D = (E - FE) / (N1 * k0);
+      const lat = p1 - (N1 * Math.tan(p1) / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+      const lon = lon0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / Math.cos(p1);
+      return [lon / r, lat / r]; }
+    return { ida, vuelta }; })();
+  const nomTipo = (F, t) => ((F.find((r) => (r.fila.tipo || "OTRO") === t) || {}).fila || {}).tipoTxt || t;
+  const aMerc = (lon, lat) => [lon * Math.PI / 180 * 6378137, Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * 6378137];
+  const FUENTE_PLANO = "Fuente: CI2 Soluciones S.A.S., sistema de información de señalización vial de Santa Marta. Fondo: Esri World Imagery (Maxar, Earthstar Geographics). Coordenadas planas MAGNA-SIRGAS / Origen Nacional (EPSG:9377).";
+  const FUENTE_PLANO_WEB = "Fuente: CI2 Soluciones S.A.S., sistema de información de señalización vial de Santa Marta. Coordenadas planas MAGNA-SIRGAS / Origen Nacional (EPSG:9377).";
+  const FUENTE_FIG = "Fuente: CI2 Soluciones S.A.S., sistema de información de señalización vial de Santa Marta; zonas de operación de CI2. Mapa base: © colaboradores de OpenStreetMap. Coordenadas planas MAGNA-SIRGAS / Origen Nacional (EPSG:9377).";
+  // intensidad por zona: verdes CI2 de claro a oscuro (sin pasteles); 0 = gris
+  const VERDES = ["#cfe9e1", "#8fd0bc", "#3fae8f", "#00856c", "#00503a"], SIN_INT = "#eef1f0";
+  function rangos(max) {   // hasta 5 clases de igual intervalo, en números enteros
+    if (max <= 5) return Array.from({ length: max }, (_, i) => [i + 1, i + 1]);
+    const p = Math.ceil(max / 5), out = [];
+    for (let a = 1; a <= max; a += p) out.push([a, Math.min(max, a + p - 1)]);
+    return out; }
+  const claseDe = (n, R) => n ? VERDES[Math.round(R.findIndex(([a, b]) => n >= a && n <= b) * (VERDES.length - 1) / Math.max(1, R.length - 1))] : SIN_INT;
+  const txtRango = ([a, b]) => a === b ? `${a}` : `${a} – ${b}`;
+  let ZONAS3857 = null;
+  async function zonas3857() {
+    if (!ZONAS3857) ZONAS3857 = (await pub(CONFIG.zonas + "/query", { where: "1=1", outFields: "Zonas", outSR: 3857, returnGeometry: true }))
+      .filter((z) => (z.attributes.Zonas || "").trim());   // 2026-12-18 (ella): todas las zonas que tenga la capa ZONAS_SM (también "Z NN"); se leen del servicio
+    return ZONAS3857; }
+  function caja(listas, pad = 0.05, minAncho = 0) {   // caja (3857) de varios anillos/puntos [[x,y],...]
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    listas.forEach((l) => l.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }));
+    let w = Math.max(x1 - x0, minAncho), h = Math.max(y1 - y0, minAncho * .6); const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    w *= 1 + 2 * pad; h *= 1 + 2 * pad;
+    return { xmin: cx - w / 2, xmax: cx + w / 2, ymin: cy - h / 2, ymax: cy + h / 2 }; }
+  function aspecto(e, wh) {   // agranda la caja hasta la proporción ancho/alto wh
+    const w = e.xmax - e.xmin, h = e.ymax - e.ymin, cx = (e.xmin + e.xmax) / 2, cy = (e.ymin + e.ymax) / 2;
+    const W2 = Math.max(w, h * wh) / 2, H2 = Math.max(h, w / wh) / 2;
+    return { xmin: cx - W2, xmax: cx + W2, ymin: cy - H2, ymax: cy + H2 }; }
+  function centroZona(z) {   // centro del anillo más grande (para el rótulo y las barras)
+    const rg = z.geometry.rings.reduce((m, r) => r.length > m.length ? r : m, []);
+    let A = 0, cx = 0, cy = 0;
+    for (let i = 0; i < rg.length - 1; i++) { const [x1, y1] = rg[i], [x2, y2] = rg[i + 1], k = x1 * y2 - x2 * y1; A += k; cx += (x1 + x2) * k; cy += (y1 + y2) * k; }
+    return A ? [cx / (3 * A), cy / (3 * A)] : rg[0]; }
+  const enZona = (x, y, z) => z.geometry.rings.reduce((dentro, rg) => { let c = false;
+    for (let i = 0, j = rg.length - 1; i < rg.length; j = i++) { const [xi, yi] = rg[i], [xj, yj] = rg[j];
+      if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; }
+    return dentro !== c; }, false);
+
+  async function fotoMapa(ext, W, H, capas) {
+    const div = $("figMapa"); div.style.width = W + "px"; div.style.height = H + "px";
+    const map = new EsriMap({ layers: [new OpenStreetMapLayer({ effect: "grayscale(100%) brightness(110%) contrast(88%) opacity(65%)" }), ...capas] });
+    const v = new MapView({ container: div, map, ui: { components: [] }, constraints: { snapToZoom: false, rotationEnabled: false } });
+    try {
+      await v.when();
+      await v.goTo(new Extent({ ...ext, spatialReference: { wkid: 3857 } }), { animate: false });
+      await reactiveUtils.whenOnce(() => !v.updating); await new Promise((res) => setTimeout(res, 1200)); await reactiveUtils.whenOnce(() => !v.updating);
+      const shot = await v.takeScreenshot({ format: "png", width: W, height: H });
+      const e = v.extent;
+      return { url: shot.dataUrl, ext: { xmin: e.xmin, ymin: e.ymin, xmax: e.xmax, ymax: e.ymax } };
+    } finally { v.destroy(); }
+  }
+
+  // marco cartográfico común: coordenadas EPSG:9377 en el marco, norte, escala, leyenda y (opcional) localización
+  async function marcoCartografico(foto, op = {}) {
+    await Promise.all(["700 20px Montserrat", "400 20px Arimo", "700 20px Arimo"].map((f) => document.fonts.load(f)));
+    const img = await createImageBitmap(await (await fetch(foto.url)).blob());
+    const W = img.width, H = img.height, M = Math.round(Math.max(W, H) * 0.045), CW = W + 2 * M;
+    // 2026-12-19 (ella: "la leyenda podría tapar el plano"): la leyenda va FUERA del mapa, en una franja abajo a lo ancho
+    const u0 = W / 800 * (op.letra || 1), lh0 = 19 * u0, med = document.createElement("canvas").getContext("2d"), LEY = [];
+    let LB = 0;
+    if (op.leyenda && op.leyenda.length) {
+      med.font = `400 ${Math.round(11 * u0)}px Arimo, Arial, sans-serif`;
+      let x = 0, fila = 1; const maxW = W - 24 * u0;
+      op.leyenda.flatMap((bq) => bq.items).forEach((it) => { const w = 34 * u0 + med.measureText(it.texto || "").width + 26 * u0;
+        if (x > 0 && x + w > maxW) { x = 0; fila++; } LEY.push({ it, x, fila }); x += w; });
+      LB = M * 0.35 + 14 * u0 + (fila + 1) * lh0 + 10 * u0;
+    }
+    const CH = H + 2 * M + LB;
+    const c = document.createElement("canvas"); c.width = CW; c.height = CH;
+    const g = c.getContext("2d"), u = W / 800 * (op.letra || 1);   // unidad de dibujo (op.letra agranda todo si la figura se imprime más angosta): 15u px ≈ 7 pt impresos en una figura de ~16 cm
+    const F = (n, b, fam = "Arimo") => `${b ? "700 " : "400 "}${Math.round(n * u)}px ${fam}, Arial, sans-serif`;
+    g.fillStyle = "#ffffff"; g.fillRect(0, 0, CW, CH); g.drawImage(img, M, M);
+    const e = foto.ext, P = (x, y) => [M + (x - e.xmin) / (e.xmax - e.xmin) * W, M + (e.ymax - y) / (e.ymax - e.ymin) * H];
+    g.save(); g.beginPath(); g.rect(M, M, W, H); g.clip();
+    if (op.dibujar) op.dibujar(g, P, u, { M, W, H });
+    // ---- cuadrícula EPSG:9377 (las líneas se calculan punto a punto: en la foto Web Mercator casi son rectas)
+    const geo = (x, y) => aGeo(x, y), esq = [[e.xmin, e.ymin], [e.xmin, e.ymax], [e.xmax, e.ymin], [e.xmax, e.ymax]].map(([x, y]) => { const q = geo(x, y); return TM9377.ida(q.lon, q.lat); });
+    const E0 = Math.min(...esq.map((p) => p[0])), E1 = Math.max(...esq.map((p) => p[0])), N0 = Math.min(...esq.map((p) => p[1])), N1 = Math.max(...esq.map((p) => p[1]));
+    const paso = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000].find((s) => Math.max(E1 - E0, N1 - N0) / s <= 6) || 10000;   // 2026-12-18: planos de calle con cuadrícula fina
+    const aPx = (E, N) => { const [lon, lat] = TM9377.vuelta(E, N), [x, y] = aMerc(lon, lat); return P(x, y); };
+    const lineas = [];
+    g.strokeStyle = "rgba(0,80,58,.38)"; g.lineWidth = Math.max(1, .7 * u); g.setLineDash([5 * u, 4 * u]);
+    for (let E = Math.ceil(E0 / paso) * paso; E <= E1; E += paso) { g.beginPath(); for (let i = 0; i <= 24; i++) { const [px, py] = aPx(E, N0 + (N1 - N0) * i / 24); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+      lineas.push(["E", E, aPx(E, N1), aPx(E, N0)]); }
+    for (let N = Math.ceil(N0 / paso) * paso; N <= N1; N += paso) { g.beginPath(); for (let i = 0; i <= 24; i++) { const [px, py] = aPx(E0 + (E1 - E0) * i / 24, N); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke();
+      lineas.push(["N", N, aPx(E0, N), aPx(E1, N)]); }
+    g.setLineDash([]);
+    // ---- localización (mapa pequeño de la ciudad con el recuadro del encuadre)
+    if (op.zonasInset) {
+      const zs = op.zonasInset, cj = caja(zs.flatMap((z) => z.geometry.rings), 0.06), iw = 65 * u /* 2026-12-19 (ella): 50 % más pequeño */, ih = iw * (cj.ymax - cj.ymin) / (cj.xmax - cj.xmin), ix = M + 16 * u, iy = M + 16 * u;
+      const Q = (x, y) => [ix + (x - cj.xmin) / (cj.xmax - cj.xmin) * iw, iy + (cj.ymax - y) / (cj.ymax - cj.ymin) * ih];
+      g.fillStyle = "rgba(255,255,255,.95)"; g.fillRect(ix - 6 * u, iy - 6 * u, iw + 12 * u, ih + 22 * u);
+      g.strokeStyle = "#00503a"; g.lineWidth = 1.5 * u; g.strokeRect(ix - 6 * u, iy - 6 * u, iw + 12 * u, ih + 22 * u);
+      zs.forEach((z) => z.geometry.rings.forEach((rg) => { g.beginPath(); rg.forEach(([x, y], i) => { const [a, b] = Q(x, y); i ? g.lineTo(a, b) : g.moveTo(a, b); }); g.closePath();
+        g.fillStyle = "#e6efec"; g.fill(); g.strokeStyle = "#7aa79c"; g.lineWidth = .8 * u; g.stroke(); }));
+      const [a0, b0] = Q(e.xmin, e.ymax), [a1, b1] = Q(e.xmax, e.ymin), lado = Math.max(a1 - a0, 10 * u), alto = Math.max(b1 - b0, 10 * u);
+      g.strokeStyle = "#c0392b"; g.lineWidth = 1.6 * u; g.strokeRect((a0 + a1) / 2 - lado / 2, (b0 + b1) / 2 - alto / 2, lado, alto);
+      g.fillStyle = "#00503a"; g.font = F(6.5, true, "Montserrat"); g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText("LOCALIZACIÓN", ix + iw / 2, iy + ih + 12 * u);
+    }
+    // ---- norte (arriba a la derecha)
+    const nx = M + W - 36 * u, ny = M + 40 * u;
+    g.fillStyle = "rgba(255,255,255,.94)"; g.beginPath(); g.arc(nx, ny, 26 * u, 0, 2 * Math.PI); g.fill(); g.strokeStyle = "#00503a"; g.lineWidth = 1 * u; g.stroke();
+    g.beginPath(); g.moveTo(nx, ny - 19 * u); g.lineTo(nx + 8 * u, ny + 10 * u); g.lineTo(nx, ny + 4 * u); g.closePath(); g.fillStyle = "#006b63"; g.fill();
+    g.beginPath(); g.moveTo(nx, ny - 19 * u); g.lineTo(nx - 8 * u, ny + 10 * u); g.lineTo(nx, ny + 4 * u); g.closePath(); g.fillStyle = "#a9bdb9"; g.fill();
+    g.fillStyle = "#00503a"; g.font = F(10, true, "Montserrat"); g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("N", nx, ny + 17 * u);
+    // ---- escala gráfica + numérica (al ancho impreso del mapa en el PDF)
+    const latC = aGeo((e.xmin + e.xmax) / 2, (e.ymin + e.ymax) / 2).lat, anchoM = (e.xmax - e.xmin) * Math.cos(latC * Math.PI / 180), mPx = anchoM / W;
+    const nice = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000].reduce((m, b) => (b / mPx <= W * 0.22 ? b : m), 10), lpx = nice / mPx;
+    const etq = (v) => v >= 1000 ? `${v / 1000} km` : `${v} m`, sx = M + 16 * u, sy = M + H - 30 * u;
+    g.fillStyle = "rgba(255,255,255,.94)"; g.fillRect(sx - 9 * u, sy - 22 * u, Math.max(lpx + 26 * u, 110 * u), 36 * u);
+    for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? "#ffffff" : "#00503a"; g.fillRect(sx + i * lpx / 4, sy, lpx / 4, 6 * u); }
+    g.strokeStyle = "#00503a"; g.lineWidth = .8 * u; g.strokeRect(sx, sy, lpx, 6 * u);
+    g.fillStyle = "#00503a"; g.font = F(9.5, false); g.textAlign = "center"; g.textBaseline = "alphabetic";
+    g.fillText("0", sx, sy - 5 * u); g.fillText(etq(nice / 2).replace(" km", "").replace(" m", ""), sx + lpx / 2, sy - 5 * u); g.fillText(etq(nice), sx + lpx, sy - 5 * u);
+    const anchoMapaMm = (op.anchoMm || 180) * W / CW;
+    // 2026-12-19 (ella): sin el valor "Escala 1:xxx", solo la barra
+    void anchoMapaMm;
+    if (op.encima) op.encima(g, P, u, { M, W, H });
+    g.restore();
+    // ---- marco y coordenadas en la banda
+    g.strokeStyle = "#00503a"; g.lineWidth = 1.3 * u; g.strokeRect(M, M, W, H); g.lineWidth = .5 * u; g.strokeRect(M - 4 * u, M - 4 * u, W + 8 * u, H + 8 * u);
+    const miles = (v) => Math.round(v).toLocaleString("es-CO");
+    g.fillStyle = "#00503a"; g.font = F(9, false); g.textBaseline = "middle";
+    for (const [eje, v, pIni, pFin] of lineas) {
+      if (eje === "E") { for (const [px, borde] of [[pIni[0], M], [pFin[0], M + H]]) { if (px < M + 30 * u || px > M + W - 30 * u) continue;
+          g.beginPath(); g.moveTo(px, borde); g.lineTo(px, borde + (borde === M ? -10 * u : 10 * u)); g.strokeStyle = "#00503a"; g.lineWidth = 1.2 * u; g.stroke();
+          g.textAlign = "center"; g.fillText(`${miles(v)} E`, px, borde === M ? M / 2 - 2 * u : M + H + M / 2 + 2 * u); } }
+      else { for (const [py, borde] of [[pIni[1], M], [pFin[1], M + W]]) { if (py < M + 30 * u || py > M + H - 30 * u) continue;
+          g.beginPath(); g.moveTo(borde, py); g.lineTo(borde + (borde === M ? -10 * u : 10 * u), py); g.strokeStyle = "#00503a"; g.lineWidth = 1.2 * u; g.stroke();
+          g.save(); g.translate(borde === M ? M / 2 - 2 * u : M + W + M / 2 + 2 * u, py); g.rotate(-Math.PI / 2); g.textAlign = "center"; g.fillText(`${miles(v)} N`, 0, 0); g.restore(); } }
+    }
+    // ---- leyenda en la franja de abajo, a lo ancho del mapa
+    if (LEY.length) {
+      const lh = 19 * u, y0 = H + 2 * M + M * 0.35 - M * 0.35 + 4 * u, alto = LB - 8 * u;
+      g.fillStyle = "#ffffff"; g.fillRect(M, y0, W, alto); g.strokeStyle = "#00503a"; g.lineWidth = .9 * u; g.strokeRect(M, y0, W, alto);
+      g.textBaseline = "middle"; g.textAlign = "left"; g.fillStyle = "#00503a"; g.font = F(10.5, true, "Montserrat");
+      g.fillText(op.leyenda.map((bq) => bq.titulo).join(" · ").toUpperCase(), M + 12 * u, y0 + 6 * u + lh / 2);
+      LEY.forEach(({ it: f, x, fila }) => { const lx = M + 12 * u + x, y = y0 + 6 * u + fila * lh + lh / 2; g.font = F(11, false);
+        if (f.tipo === "relleno") { g.fillStyle = f.color; g.fillRect(lx, y - 6 * u, 26 * u, 12 * u); g.strokeStyle = f.borde || "#00503a"; g.lineWidth = .8 * u; g.strokeRect(lx, y - 6 * u, 26 * u, 12 * u); }
+        else if (f.tipo === "linea") { g.strokeStyle = f.color; g.lineWidth = 2 * u; g.setLineDash(f.guiones ? [5 * u, 3 * u] : []); g.strokeRect(lx, y - 6 * u, 26 * u, 12 * u); g.setLineDash([]); }
+        else if (f.tipo === "barra") { g.fillStyle = f.color; g.globalAlpha = .85; g.fillRect(lx + 8 * u, y - 7 * u, 9 * u, 14 * u); g.globalAlpha = 1; }
+        else { g.beginPath(); g.arc(lx + 13 * u, y, 5.5 * u, 0, 2 * Math.PI); g.fillStyle = f.color; g.fill(); g.strokeStyle = "#fff"; g.lineWidth = 2 * u; g.stroke(); }
+        g.fillStyle = "#2b2f2e"; g.fillText(f.texto, lx + 34 * u, y); });
+    }
+    // el sistema de coordenadas va en la línea de la fuente (en el marco se montaba sobre las coordenadas)
+    return { url: c.toDataURL("image/jpeg", 0.9), ancho: CW, alto: CH };
+  }
+
+  const nombresZonas = (zs) => [...new Set(zs.map((z) => z.attributes.Zonas.trim()))].sort((a, b) => a.localeCompare(b, "es", { numeric: true }));
+  // Figura de las zonas de operación (sin intervenciones)
+  async function figuraZonas() {
+    const zs = await zonas3857(), cap = new GraphicsLayer();
+    zs.forEach((z) => { cap.add(new Graphic({ geometry: { type: "polygon", rings: z.geometry.rings, spatialReference: { wkid: 3857 } },
+      symbol: { type: "simple-fill", color: [0, 168, 144, 0.13], outline: { color: [0, 80, 58, 0.9], width: 1.3 } } })); });
+    let ext = caja(zs.flatMap((z) => z.geometry.rings), 0.04); ext = aspecto(ext, 0.78);
+    const foto = await fotoMapa(ext, 1400, Math.round(1400 / 0.78), [cap]);
+    return marcoCartografico(foto, { anchoMm: 160, letra: 1.3, leyenda: [{ titulo: "Convenciones", items: [{ tipo: "relleno", color: "rgba(0,168,144,.25)", texto: `Zona de operación de CI2 (${nombresZonas(zs).length} zonas de la capa ZONAS_SM)` }] }],
+      dibujar: (g, P, u) => zs.forEach((z) => { const [x, y] = P(...centroZona(z)); g.font = `700 ${Math.round(10 * u)}px Montserrat, Arial`; g.textAlign = "center"; g.textBaseline = "middle";
+        g.lineWidth = 3 * u; g.strokeStyle = "rgba(255,255,255,.95)"; g.strokeText(z.attributes.Zonas.trim(), x, y); g.fillStyle = "#00503a"; g.fillText(z.attributes.Zonas.trim(), x, y); }) });
+  }
+
+  // Figura de intervenciones del informe mensual: intensidad por zona (rangos), nombre y total; SIN barras (2026-12-18, ella: "olvida lo de las barras… una sola por verticales y horizontales, y que
+  // haya algo al lado si específico"): el detalle por tipo de trabajo va en la tabla al lado del mapa (devuelve "tabla").
+  const VERT_COL = "#00503a", HOR_COL = "#00b8b8";
+  async function figuraIntervenciones(F) {
+    const zs = await zonas3857(), n = {}, vh = {}, det = {};
+    F.forEach((r) => { if (!r.zona) return; const zn = String(r.zona).trim(); n[zn] = (n[zn] || 0) + 1;
+      const o = (vh[zn] = vh[zn] || { v: 0, h: 0, c: 0 }); if (r.t === 10) o.v++; else if ([11, 12, 13].includes(r.t)) o.h++; else o.c++;
+      const t = titulo(r.fila.tipoTxt || r.fila.tipo || "Otro"); (det[zn] = det[zn] || {})[t] = (det[zn][t] || 0) + 1; });
+    const R = rangos(Math.max(1, ...Object.values(n), 1)), cap = new GraphicsLayer();
+    zs.forEach((z) => { const k = n[z.attributes.Zonas.trim()] || 0;
+      cap.add(new Graphic({ geometry: { type: "polygon", rings: z.geometry.rings, spatialReference: { wkid: 3857 } },
+        symbol: { type: "simple-fill", color: claseDe(k, R), outline: { color: [0, 80, 58, 0.9], width: 1.2 } } })); });
+    cap.opacity = 0.82;
+    let ext = caja(zs.flatMap((z) => z.geometry.rings), 0.04); ext = aspecto(ext, 0.78);
+    const foto = await fotoMapa(ext, 1400, Math.round(1400 / 0.78), [cap]);
+    const sinZona = F.filter((r) => !r.zona).length;
+    const img = await marcoCartografico(foto, { anchoMm: 106, letra: 1.5,
+      leyenda: [{ titulo: "Número de intervenciones", items: [{ tipo: "relleno", color: SIN_INT, texto: "Sin intervenciones" }, ...R.map((rg) => ({ tipo: "relleno", color: claseDe(rg[0], R), texto: txtRango(rg) }))] }],
+      dibujar: (g, P, u) => {   // 2026-12-18, ella: "quita las barras, fue mala idea": solo nombre de la zona y su total
+        const porNom = {};   // una sola marca por zona (Z 21 tiene dos polígonos): la del polígono más grande
+        zs.forEach((z) => { const nom = z.attributes.Zonas.trim(), a = Math.max(...z.geometry.rings.map((r) => r.length));
+          if (!porNom[nom] || a > porNom[nom].a) porNom[nom] = { a, c: P(...centroZona(z)) }; });
+        const halo = (txt, x, y) => { g.lineWidth = 3 * u; g.strokeStyle = "rgba(255,255,255,.95)"; g.strokeText(txt, x, y); g.fillText(txt, x, y); };
+        Object.entries(porNom).forEach(([nom, { c: [x, y] }]) => {
+          const k = n[nom] || 0; g.textAlign = "center"; g.textBaseline = "middle";
+          g.font = `700 ${Math.round(9.5 * u)}px Montserrat, Arial`; g.fillStyle = k ? "#00503a" : "#6b7372"; halo(nom, x, y - (k ? 5 * u : 0));
+          if (k) { g.font = `700 ${Math.round(9 * u)}px Arimo, Arial`; g.fillStyle = "#00503a"; halo(`(${k})`, x, y + 6 * u); }
+        });
+      } });
+    // tabla del lado: por zona, verticales, horizontales y el detalle por tipo de trabajo
+    const tabla = Object.keys(n).sort((a, b) => a.localeCompare(b, "es", { numeric: true })).map((zn) => ({ zona: zn, total: n[zn], v: vh[zn].v, h: vh[zn].h, c: vh[zn].c,
+      detalle: Object.entries(det[zn]).sort((a, b) => b[1] - a[1]).map(([t, k]) => `${t} ${k}`).join(" · ") }));
+    return { ...img, sinZona, tabla };
+  }
+
+  // Figura del informe por radicado: acercamiento a la intervención + localización en la ciudad
+  // 2026-12-18 (ella: "el zoom se ve muy mal"; "los mapas del PDF con la estética de QGIS"): la figura del radicado ya no
+  // abre 220 m mínimo sobre OpenStreetMap: encuadra el polígono de la intervención + TODA la geometría de los elementos
+  // + 15 m (mínimo 45 m) y se dibuja como los planos: satélite al 50 %, simbología de QGIS, halo y número de lo intervenido.
+  async function figuraRadicado(D) {
+    let anillos = [];
+    try { const d = await q(`${CONFIG.servicio}/0/query`, { where: `radicado = '${D.periodo.replace(/'/g, "''")}'`, outFields: "objectid", outSR: 3857, returnGeometry: true });
+      anillos = (d.features || []).flatMap((f) => (f.geometry && f.geometry.rings) || []); } catch (e) { /* sin polígono */ }
+    const vs = D.filas.flatMap((r) => { const ge = r.e && r.e.geometry; if (!ge) return r.p ? [[r.p.x, r.p.y]] : [];
+      return (ge.paths ? ge.paths.flat() : ge.rings ? ge.rings.flat() : ge.x !== undefined && ge.x !== null ? [[ge.x, ge.y]] : []); }).map(([x, y]) => aMerc(x, y));
+    const todos3857 = [...anillos.flat(), ...vs];
+    if (!todos3857.length) return null;
+    const xs = todos3857.map((v) => v[0]), ys = todos3857.map((v) => v[1]);
+    const k = 1 / Math.cos(aGeo(0, (Math.min(...ys) + Math.max(...ys)) / 2).lat * Math.PI / 180);   // metros de terreno -> metros 3857
+    let w = Math.max(...xs) - Math.min(...xs) + 20 * k, h = Math.max(...ys) - Math.min(...ys) + 20 * k;   // 2026-12-19 (ella): el mayor zoom posible
+    w = Math.max(w, 22 * k); const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    const a = aGeo(cx - w / 2, cy - h / 2), b = aGeo(cx + w / 2, cy + h / 2);
+    const p = await planoQGIS({ filas: D.filas, ext: { xmin: a.lon, ymin: a.lat, xmax: b.lon, ymax: b.lat } });
+    const tipos = [...new Set(D.filas.map((r) => r.fila.tipo || "OTRO"))];
+    const img = await marcoCartografico({ url: p.url, ext: p.ext }, { anchoMm: 180, zonasInset: await zonas3857(),
+      leyenda: [{ titulo: "Convenciones", items: [...(anillos.length ? [{ tipo: "linea", color: "#00503a", guiones: true, texto: `Área de la intervención (${D.periodo})` }] : []),
+        ...tipos.map((t) => ({ tipo: "punto", color: color(t), texto: titulo(nomTipo(D.filas, t)) }))] }],
+      dibujar: (g, P, u) => anillos.forEach((rg) => { g.save(); g.beginPath(); rg.forEach(([x, y], j) => { const [px, py] = P(x, y); j ? g.lineTo(px, py) : g.moveTo(px, py); });
+        g.closePath(); g.setLineDash([8 * u, 5 * u]); g.lineWidth = 2.2 * u; g.strokeStyle = "rgba(255,255,255,.9)"; g.lineWidth = 4 * u; g.stroke();
+        g.strokeStyle = "#00503a"; g.lineWidth = 2.2 * u; g.stroke(); g.restore(); }) });
+    return { ...img, fuente: D.fuentePlano || FUENTE_PLANO };
+  }
+
+  // las figuras se arman una vez por informe (PDF y Excel las comparten)
+  async function figurasInforme(D) {
+    if (D.figuras) return D.figuras;
+    $("estado").textContent = "Dibujando las figuras del informe…";
+    const out = {};
+    try { out.zonas = await figuraZonas(); } catch (e) { console.warn("figura zonas", e); }
+    try { out.interv = D.etiqueta === "Informe por radicado" ? await figuraRadicado(D) : await figuraIntervenciones(D.filas); } catch (e) { console.warn("figura intervenciones", e); }
+    D.figuras = out; return out;
+  }
+  window.CI2_FIGURAS = (D) => figurasInforme(D);   // para revisar las figuras desde la consola
+  window.CI2_PLANOS = (D) => planosEnLinea(D);   // para revisar los planos desde la consola
+  window.CI2_DATOS = () => DATOS;
+  window.CI2_MAPASFOTO = (D, L) => mapasFoto(D, L);   // 2026-12-19: revisar los mapas del registro fotográfico
+  window.CI2_PDF64 = async () => { const doc = await definicionPDF(DATOS); return await new Promise((ok) => pdfMake.createPdf(doc).getBase64(ok)); };   // 2026-12-19: pruebas
+
+  // ============================================================================================ PDF (pdfmake)
+  // Estructura del "INFORME DE OPERACIÓN Y MANTENIMIENTO E INVERSIÓN" de CI2 (06 INFORMES Y FORMATOS CI2\1 FORMATO
+  // INFORME DE O Y M.pdf): capítulos fijos 1.1–1.7 y 1.8 Labores con FR-07 (sencillas / dobles), FR-04 (anexos de fotos),
+  // FR-10 (memoria de cálculo de demarcación) y mantenimiento. Estética CI2 (ondas, menta/cian, transparencias).
+  // aviso de entrega: "Armando…" mientras se hace y, al terminar, botón GUARDAR (clic de la persona = Chrome no lo bloquea)
+  function avisoEntrega(html) { let c = document.getElementById("entrega"); if (!c) { c = document.createElement("div"); c.id = "entrega"; c.className = "entrega"; document.body.appendChild(c); }
+    c.innerHTML = `<button class="x" title="Cerrar" onclick="this.parentNode.remove()">×</button>${html}`; return c; }
+  function avisoArmando(que) { avisoEntrega(`<div class="tt"><span class="gira"></span>Armando el ${que}…</div><div class="tx" style="margin-bottom:0">Puede tardar un minuto (fotos y planos). No cierre esta pestaña.</div>`); }
+  function entregar(blob, nombre, que) {
+    const url = URL.createObjectURL(blob), kb = Math.round(blob.size / 1024);
+    const c = avisoEntrega(`<div class="tt">✓ ${que} listo</div>
+      <div class="tx">Pulse <b>Guardar en Descargas</b>: queda en la carpeta <b>Descargas</b> de este computador con el nombre<br><b class="nom">${esc(nombre)}</b> (${kb.toLocaleString("es-CO")} KB).</div>
+      <div class="acc"><a class="btn" id="entGuardar" href="${url}" download="${esc(nombre)}">Guardar en Descargas</a>
+      ${que === "PDF" ? `<a class="btn sec" href="${url}" target="_blank" rel="noopener">Abrir para ver</a>` : ""}</div>`);
+    c.querySelector("#entGuardar").addEventListener("click", () => setTimeout(() => {
+      c.querySelector(".tx").innerHTML = `Guardado: busque <b class="nom">${esc(nombre)}</b> en su carpeta <b>Descargas</b> (en Chrome: menú ⋮ → Descargas, o Ctrl+J). Si Chrome ya tenía uno con ese nombre, le agrega (1), (2)…`; }, 300));
+    $("estado").textContent = `${que} listo: pulse "Guardar en Descargas".`;
+  }
+  // 2026-12-21: cada fila de cada tabla debe tener tantas celdas como columnas, y los colSpan/rowSpan no pueden salirse
+  // (si no, pdfmake 0.2 se cae sin avisar). Devuelve la lista de problemas en palabras.
+  function tablasMalas(doc) {
+    const out = [], vistos = new Set(), txt = (c) => typeof c === "string" ? c : c && typeof c.text === "string" ? c.text : "";
+    const ver = (n) => { if (!n || typeof n !== "object" || vistos.has(n)) return; vistos.add(n);
+      if (Array.isArray(n)) { n.forEach(ver); return; }
+      if (n.table && Array.isArray(n.table.body)) { const B = n.table.body, W = n.table.widths ? n.table.widths.length : (B[0] || []).length;
+        B.forEach((f, i) => { if (f.length !== W) out.push(`fila ${i + 1} con ${f.length} celdas y ${W} columnas: ${f.map(txt).filter(Boolean).join(" | ").slice(0, 80)}`);
+          f.forEach((c, j) => { if (c && c.colSpan && j + c.colSpan > W) out.push(`colSpan fuera de la tabla en la fila ${i + 1}`);
+                                if (c && c.rowSpan && i + c.rowSpan > B.length) out.push(`rowSpan fuera de la tabla en la fila ${i + 1}`); }); }); }
+      for (const k of Object.keys(n)) if (k !== "image" && !k.startsWith("_")) ver(n[k]); };
+    ver(doc.content); return out; }
+  window.CI2_TABLASMALAS = tablasMalas;   // para la revisión desde la consola
+  $("pdf").onclick = async () => {
+    if (!DATOS) return;
+    const nq = (DATOS.calidad || []).length;   // 2026-12-18: el PDF es para firmar; la revisión NO va en él, pero avisa
+    if (nq && !confirm(`La revisión de calidad encontró ${nq} problema(s) en los datos (ver arriba del informe). ¿Descargar el PDF de todos modos?`)) return;
+    $("pdf").disabled = true; $("estado").textContent = "Armando el PDF…"; avisoArmando("PDF");
+    try { if (DATOS.mapaListo) await DATOS.mapaListo; const doc = await definicionPDF(DATOS); const pdf = pdfMake.createPdf(doc);
+      // 2026-12-21: pdfmake 0.2 no llama al callback cuando falla y su error no llega al navegador (usa sus propias promesas):
+      // el PDF se quedaba en "Armando…" para siempre. Dos protecciones: revisar las tablas antes y un vigía de 3 minutos.
+      const malas = tablasMalas(doc);
+      if (malas.length) throw new Error("tabla mal armada en el PDF (" + malas[0] + "). Avísele a quien mantiene la página.");
+      const blob = await new Promise((ok, mal) => { const vigia = setTimeout(() => mal(new Error("el armado del PDF no respondió en 3 minutos (ver la consola: F12).")), 180000);
+        try { pdf.getBlob((x) => { clearTimeout(vigia); ok(x); }); } catch (e) { clearTimeout(vigia); mal(e); } });
+      entregar(blob, `Informe_OyM_CI2_${DATOS.periodo.replace(/[^\w-]/g, "_")}.pdf`, "PDF"); }
+    catch (e) { console.error(e); $("estado").textContent = "Error en el PDF: " + e.message;
+      avisoEntrega(`<div class="tt" style="color:#c0392b">No se pudo armar el PDF</div><div class="tx">${esc(e.message || String(e))}</div>`); }
+    finally { $("pdf").disabled = false; }
+  };
+
+  // grupos del informe CI2
+  function grupos(F) {
+    const { inv, mto, ret, sin } = separar(F);
+    const vert = (l) => l.filter((r) => r.t === 10), dem = (l) => l.filter((r) => [11, 12, 13].includes(r.t)), con = (l) => l.filter((r) => [14, 15].includes(r.t));
+    return { inv, mto, ret, sin,
+      sencillas: vert(inv).filter((r) => !r.fila.doble), dobles: vert(inv).filter((r) => r.fila.doble),
+      demInv: dem(inv), conInv: con(inv), vertMto: vert(mto), demMto: dem(mto), conMto: con(mto) };
+  }
+  const mesTxt = (D) => /^\d{4}-\d{2}$/.test(D.periodo) ? `${MESES[Number(D.periodo.slice(5)) - 1]} DE ${D.periodo.slice(0, 4)}` : `RADICADO N° ${D.periodo}`;
+
+  async function definicionPDF(D) {
+    const planos = await planosEnLinea(D);
+    const figs = await figurasInforme(D); $("estado").textContent = "Armando el PDF…";
+    // 2026-12-18 (ella): "Figura N. título" con la fuente debajo, numeradas en orden de aparición
+    let nFig = 0;
+    const figura = (img, tit, fit = [470, 560], nota) => !img ? [] : [{ stack: [{ image: img.url, fit, alignment: "center" },
+      { text: [{ text: `Figura ${++nFig}. `, bold: true, color: CI2.ci2 }, { text: tit, color: CI2.osc }], font: "Montserrat", fontSize: 8.5, alignment: "center", margin: [0, 5, 0, 1] },
+      ...(nota ? [{ text: nota, fontSize: 7, color: "#c0392b", alignment: "center" }] : []),
+      { text: img.fuente || FUENTE_FIG, fontSize: 6.8, color: CI2.suave, alignment: "center", margin: [30, 1, 30, 10] }], unbreakable: true }];
+    // mapa a la izquierda y, al lado, el detalle por zona (verticales, horizontales y qué se hizo)
+    const figuraConTabla = (img, tit, nota) => !img ? [] : [{ stack: [{ columns: [
+        { width: 300, image: img.url, fit: [300, 400] },
+        { width: "*", stack: [{ text: "DETALLE POR ZONA", style: "h3", margin: [0, 0, 0, 4] },
+          { table: { headerRows: 1, widths: [26, 24, 22, "*"], body: [["ZONA", "VERT.", "HOR.", "QUÉ SE HIZO"].map((t) => ({ text: t, style: "th", fontSize: 6.5 }))]
+              .concat((img.tabla || []).map((f, i) => [{ text: f.zona, bold: true, color: CI2.ci2 }, { text: String(f.v), alignment: "center", color: VERT_COL, bold: true },
+                { text: String(f.h), alignment: "center", color: "#008c8c", bold: true }, { text: f.detalle + (f.c ? ` (${f.c} de contención)` : ""), fontSize: 6.3 }])) },
+            fontSize: 6.8, layout: lineaTabla((i) => i === 0 ? CI2.ci2 : (i % 2 ? null : "#f4f6f6")) }] }], columnGap: 12 },
+      { text: [{ text: `Figura ${++nFig}. `, bold: true, color: CI2.ci2 }, { text: tit, color: CI2.osc }], font: "Montserrat", fontSize: 8.5, alignment: "center", margin: [0, 5, 0, 1] },
+      ...(nota ? [{ text: nota, fontSize: 7, color: "#c0392b", alignment: "center" }] : []),
+      { text: img.fuente || FUENTE_FIG, fontSize: 6.8, color: CI2.suave, alignment: "center", margin: [30, 1, 30, 10] }], unbreakable: true }];
+    const F = D.filas, G = grupos(F), T = CONFIG.textos, sector = (SEL.modo === "radicado" ? ($("sector").value || "Santa Marta") : "Santa Marta").toUpperCase(), MES = mesTxt(D),
+      LUGAR = sector === "SANTA MARTA" ? "EL DISTRITO DE SANTA MARTA" : `EL SECTOR DE ${sector}`, lugar = sector === "SANTA MARTA" ? "el Distrito de Santa Marta" : `el sector de ${titulo(sector)}`;
+    // 2026-12-18 (ella): "necesito que se lea el servicio, que tal yo lo modifique": las zonas de la tabla 1.6 son las de ZONAS_SM;
+    // el nombre y los límites salen del texto fijo de CI2 cuando el número coincide (Z 07 -> "7"); si no, quedan sin descripción.
+    const ZN = nombresZonas(await zonas3857()).map((z) => { const k = String(Number((z.match(/\d+/) || [""])[0]) || ""), t = T.zonas.find((x) => x[0] === k);
+      return [z, t ? t[1] : "—", t ? t[2] : "Sin descripción en el texto del informe (zona de la capa ZONAS_SM)."]; });
+    const logo = await pngDataURL("ci2-logo.png"), ondas = await pngDataURL("ci2-ondas.png"), ciudad = await pngDataURL("ci2-ciudad.png"), alcaldia = await pngDataURL("alcaldia.png");
+    const fotos = {};
+    for (const r of F) for (const k of ["antes", "despues", "otra"]) if (r[k]) { try { fotos[r[k]] = await aDataURL(r[k]); } catch (e) { /* sin foto */ } }
+    const mapasF = await mapasFoto(D, F.filter((r) => r.antes || r.despues || r.otra)); $("estado").textContent = "Armando el PDF…";
+    const hoyTxt = D.emitido.toLocaleDateString("es-CO", { day: "numeric", month: "long", year: "numeric" });
+    const TITULO = "INFORME DE OPERACIÓN Y MANTENIMIENTO E INVERSIÓN";
+    const ondasArriba = (w) => ({ canvas: [
+      { type: "polyline", closePath: true, color: CI2.ci2, fillOpacity: .95, points: [{ x: 0, y: 0 }, { x: w * .42, y: 0 }, { x: w * .37, y: 10 }, { x: 0, y: 10 }] },
+      { type: "polyline", closePath: true, color: CI2.menta, fillOpacity: .7, points: [{ x: w * .40, y: 0 }, { x: w * .66, y: 0 }, { x: w * .61, y: 10 }, { x: w * .35, y: 10 }] },
+      { type: "polyline", closePath: true, color: CI2.cian, fillOpacity: .5, points: [{ x: w * .64, y: 0 }, { x: w * .80, y: 0 }, { x: w * .75, y: 10 }, { x: w * .59, y: 10 }] } ] });
+    const ondasAbajo = (w) => ({ canvas: [
+      { type: "polyline", closePath: true, color: CI2.cian, fillOpacity: .4, points: [{ x: w * .58, y: 8 }, { x: w, y: 8 }, { x: w, y: 0 }, { x: w * .64, y: 0 }] },
+      { type: "polyline", closePath: true, color: CI2.ci2, fillOpacity: .95, points: [{ x: 0, y: 8 }, { x: w * .62, y: 8 }, { x: w * .66, y: 18 }, { x: 0, y: 18 }] },
+      { type: "polyline", closePath: true, color: CI2.menta, fillOpacity: .75, points: [{ x: w * .62, y: 8 }, { x: w, y: 8 }, { x: w, y: 18 }, { x: w * .66, y: 18 }] } ] });
+    // 2026-12-18 (ella): línea de ci2soluciones.com. pdfmake no tiene degradados: se arman con franjas finas.
+    const mezcla = (a, b, t) => "#" + [0, 2, 4].map((i) => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - t) + parseInt(b.slice(1 + i, 3 + i), 16) * t).toString(16).padStart(2, "0")).join("");
+    const banda = (w, h, c1 = "#00ae90", c2 = "#006c67", n = 80) => ({ canvas: Array.from({ length: n }, (_, i) => ({ type: "rect", x: w * i / n, y: 0, w: w / n + .6, h, color: mezcla(c1, c2, i / (n - 1)) })) });
+    const desvanece = (w = 380, h = 2.2, n = 60) => ({ canvas: Array.from({ length: n }, (_, i) => { const t = i / (n - 1);
+      return { type: "rect", x: w * i / n, y: 0, w: w / n + .4, h, color: mezcla("#006c67", "#00ae90", Math.min(1, t * 2.5)), fillOpacity: t < .3 ? 1 : Math.max(0, 1 - (t - .3) / .7) }; }) });
+    const lineaTabla = (fill) => ({ hLineColor: () => CI2.linea, vLineColor: () => CI2.linea, hLineWidth: () => .6, vLineWidth: () => .6, fillColor: fill || null, paddingTop: () => 3, paddingBottom: () => 3 });
+    // títulos numerados como el informe CI2 (1.1, 1.8.2…) en la tabla de contenido
+    const h1 = (txt, extra = {}) => ({ text: txt, style: "h1", tocItem: true, tocStyle: { bold: true, color: CI2.osc, fontSize: 9.5 }, tocMargin: [0, 6, 0, 2], ...extra });
+    const h2 = (num, txt, extra = {}) => [{ text: [{ text: num + "  ", color: "#00ae90" }, { text: txt }], style: "h2", tocItem: true, tocStyle: { fontSize: 9 }, tocMargin: [num.split(".").length > 2 ? 26 : 12, 1, 0, 1], ...extra },
+      { ...desvanece(), margin: [0, 2, 0, 10] }];
+    const parrafo = (t) => ({ text: t, alignment: "justify", margin: [0, 0, 0, 8], lineHeight: 1.3 });
+    // histograma de colores con transparencia (relleno 50 %, sin borde), como en pantalla
+    const barrasPDF = (pares, colorDe, ancho = 300) => { const max = Math.max(1, ...pares.map((p) => p[1]));
+      return { table: { widths: [ancho === 300 ? 150 : 90, "*", 24], body: pares.map(([k, v]) => { const c = colorDe ? colorDe(k) : CI2.ci2, w = Math.max(4, ancho * v / max);
+        return [{ text: k, fontSize: 8 }, { canvas: [{ type: "rect", x: 0, y: 1.5, w, h: 9, color: c, fillOpacity: .5, lineWidth: 0, lineColor: c, strokeOpacity: 0 }] }, { text: String(v), fontSize: 8, bold: true, alignment: "right" }]; }) },
+        layout: "noBorders", margin: [0, 0, 0, 6] }; };
+    const vineta = (l) => ({ ul: l, margin: [8, 0, 0, 8], markerColor: CI2.menta });
+    // caja de formato CI2 (código, versión, emisión) con logo, como en las bitácoras
+    const cajaFormato = (f, nombre, sub, banda = CI2.ci2, letraBanda = "#ffffff") => ({ table: { widths: [70, "*", 110], body: [
+        [{ image: logo, width: 58, rowSpan: 2, margin: [2, 4, 0, 0] }, { text: nombre, bold: true, alignment: "center", color: CI2.osc, fontSize: 9 }, { text: [{ text: "Código: ", bold: true }, f.codigo], fontSize: 7.5 }],
+        [{}, { columns: [{ text: [{ text: "Versión ", bold: true }, f.version], fontSize: 7.5, alignment: "center" }, { text: [{ text: "Emisión ", bold: true }, f.emision], fontSize: 7.5, alignment: "center" }] }, { text: CONFIG.empresa, fontSize: 7, color: CI2.suave }],
+        [{ text: sub, colSpan: 3, bold: true, alignment: "center", fontSize: 8, color: letraBanda, fillColor: banda }, {}, {}]] },
+      layout: lineaTabla((i) => i < 2 ? "#f4f6f6" : null), margin: [0, 0, 0, 0] });
+    const firma = () => ({ stack: [{ text: "Revisó", fontSize: 7.5, color: CI2.suave, margin: [0, 18, 0, 14] },
+      { canvas: [{ type: "line", x1: 0, y1: 0, x2: 170, y2: 0, lineWidth: .6, lineColor: CI2.texto }] },
+      { text: CONFIG.reviso[0], bold: true, fontSize: 8 }, { text: CONFIG.reviso[1], fontSize: 7.5 }], unbreakable: true });
+    const num = (v, d = 2) => (v === null || v === undefined || v === "") ? "" : Number(v).toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+    // FR-07: bitácora (FECHA, CÓDIGO, DESCRIPCIÓN, CANT., DIRECCIÓN, COORDENADAS, BARRIO, PATOLOGÍA, DETALLE)
+    // 2026-12-18, ella: "no se distingue claramente lo que es mantenimiento y lo que es inversión": cada tabla lleva su
+    // propio encabezado y color de banda según la clase de gasto (antes todas decían "BITÁCORA DE MANTENIMIENTO").
+    function fr07(lista, sub, gasto = "MANTENIMIENTO") {
+      const GX = GASTO_TXT[gasto] || GASTO_TXT.MANTENIMIENTO;
+      const cab = ["FECHA", "CÓDIGO", "DESCRIPCIÓN", "CANT.", "DIRECCIÓN", "COORDENADAS", "BARRIO", "ZONA", "PATOLOGÍA", "DETALLE"].map((t) => ({ text: t, style: "th" }));
+      const body = [cab].concat(lista.map((r) => { const f = r.fila;
+        return [fecha(f.fecha), f.codigo, f.descripcion.toUpperCase(), { text: cantTxt(f), alignment: "center", noWrap: true }, f.direccion.toUpperCase(), f.waypoint, f.barrio.toUpperCase(), f.zona, f.patologia, f.detalle]
+          .map((c) => typeof c === "string" ? { text: c } : c); }));
+      const TT = totalesPorUnidad(lista);
+      TT.forEach(([u, v]) => body.push([{ text: `TOTAL (${UNI_TXT[u] || u})`, colSpan: 3, bold: true, alignment: "right" }, {}, {}, { text: `${cant1(v)} ${UNI_TXT[u] || u}`, bold: true, alignment: "center", noWrap: true }, { text: "", colSpan: 6 }, {}, {}, {}, {}, {}]));
+      return [cajaFormato(CONFIG.fr07, GX.titulo, sub, GX.color, GX.texto),
+        { table: { headerRows: 1, widths: [42, 34, "*", 40, 86, 100, 64, 26, 52, 46], body }, fontSize: 7,
+          layout: { ...lineaTabla((i) => i === 0 ? CI2.ci2 : i >= body.length - TT.length ? "#e3e9e8" : (i % 2 ? null : "#f4f6f6")) } }];
+    }
+    // FR-10: memoria de cálculo de señalización horizontal
+    function fr10(lista) {
+      const cab = ["ÍTEM", "FECHA", "DESCRIPCIÓN", "DIRECCIÓN", "COORDENADAS", "BARRIO", "ZONA", "LONGITUD", "ANCHO", "CANT.", "ÁREA", "PINTURA"].map((t) => ({ text: t, style: "th" }));
+      let total = 0;
+      const body = [cab].concat(lista.map((r, i) => { const f = r.fila; total += Number(f.area) || 0;
+        return [{ text: String(i + 1), alignment: "center" }, fecha(f.fecha), f.descripcion.toUpperCase(), (f.direccion || "").toUpperCase(), f.waypoint || "", (f.barrio || "").toUpperCase(), f.zona || "",
+          { text: num(f.longitud, 1), alignment: "right" }, { text: num(f.ancho), alignment: "right" }, { text: cantTxt(f), alignment: "center", noWrap: true },
+          { text: num(f.area, 1), alignment: "right" }, titulo(f.pintura)].map((c) => typeof c === "string" ? { text: c } : c); }));
+      body.push([{ text: "TOTAL ÁREA", colSpan: 10, bold: true, alignment: "right" }, {}, {}, {}, {}, {}, {}, {}, {}, {}, { text: num(red1(total), 1) + " m²", bold: true, alignment: "right", noWrap: true }, {}]);
+      return [cajaFormato(CONFIG.fr10, "MEMORIA DE CÁLCULO DE SEÑALIZACIÓN HORIZONTAL", `SITIO: ${LUGAR}`, GASTO_TXT.INVERSION.color),
+        { table: { headerRows: 1, widths: [18, 38, "*", 72, 88, 54, 24, 44, 30, 38, 38, 44], body }, fontSize: 6.8,
+          layout: { ...lineaTabla((i) => i === 0 ? CI2.ci2 : i === body.length - 1 ? "#e3e9e8" : (i % 2 ? null : "#f4f6f6")) } }];
+    }
+    // FR-04: tarjeta de registro fotográfico (como la de CI2: formato, informe, tipo de actividad, fotos, dirección, N°, fecha, comentarios)
+    let nFoto = 0;
+    function fr04(r, actividad) {
+      const f = r.fila, img = (u, et) => ({ stack: [u && fotos[u] ? { image: fotos[u], fit: [160, 112], alignment: "center" } : { text: "Sin foto", color: CI2.suave, alignment: "center", margin: [0, 48, 0, 48] },
+        { text: et, bold: true, fontSize: 8, color: "#ffffff", background: CI2.ci2, alignment: "center", margin: [0, 2, 0, 0] }] });
+      const mapa = { stack: [mapasF[r.num] ? { image: mapasF[r.num], fit: [160, 112], alignment: "center" } : { text: "Sin ubicación", color: CI2.suave, alignment: "center", margin: [0, 48, 0, 48] },
+        { text: "UBICACIÓN", bold: true, fontSize: 8, color: "#ffffff", background: CI2.ci2, alignment: "center", margin: [0, 2, 0, 0] }] };
+      const a = ++nFoto, b = ++nFoto;
+      return { table: { widths: ["*", "*", "*"], body: [
+        [{ table: { widths: [56, "*", 120], body: [[{ image: logo, width: 50, margin: [0, 2, 0, 0] }, { text: "REPORTE FOTOGRÁFICO", bold: true, alignment: "center", color: CI2.osc, margin: [0, 6, 0, 0] },
+            { text: [{ text: "Código: ", bold: true }, CONFIG.fr04.codigo, "\n", { text: "Versión ", bold: true }, CONFIG.fr04.version, "  ", { text: "Emisión ", bold: true }, CONFIG.fr04.emision], fontSize: 7 }]] },
+            layout: "noBorders", colSpan: 3, fillColor: "#f4f6f6" }, {}, {}],
+        [{ text: [{ text: "INFORME: ", bold: true }, MES, "\n", { text: CONFIG.area.toUpperCase(), fontSize: 7, color: CI2.suave }], fontSize: 8, colSpan: 2 }, {},
+         { text: [{ text: "TIPO DE ACTIVIDAD: ", bold: true }, actividad], fontSize: 8, alignment: "center" }],
+        [img(r.antes || r.otra, "ANTES"), img(r.despues, "DESPUÉS" + (f.codigo && f.codigo !== "N/A" ? "   " + f.codigo : "")), mapa],
+        // 2026-12-19 (ella): antes y después son del mismo sitio y fecha: se escriben una sola vez
+        [{ text: [{ text: "DIRECCIÓN: ", bold: true }, (f.direccion || "—").toUpperCase(), "  ", { text: (f.barrio || "").toUpperCase(), color: CI2.suave }], fontSize: 7.5, colSpan: 2 }, {},
+         { text: [{ text: "COORDENADAS: ", bold: true }, f.waypoint || "—"], fontSize: 7.5, rowSpan: 2 }],
+        [{ text: [{ text: "FECHA: ", bold: true }, fecha(f.fecha), "      ", { text: "FOTOS N° ", bold: true }, `${a} y ${b}`], fontSize: 7.5, colSpan: 2 }, {}, {}],
+        [{ text: [{ text: "COMENTARIOS: ", bold: true }, { text: f.comentario || `${titulo(f.tipoTxt)} de ${f.descripcion}`, color: CI2.ci2 }], fontSize: 7.5, colSpan: 3 }, {}, {}] ] },
+        layout: lineaTabla(), unbreakable: true, margin: [0, 0, 0, 12] };
+    }
+
+    const content = [];
+    // ---------------- portada
+    content.push(
+      { image: ciudad, width: 612, opacity: .13, absolutePosition: { x: 0, y: 792 - 34 - 168 } },
+      { ...banda(612, 34), absolutePosition: { x: 0, y: 792 - 34 } },
+
+      { columns: [{ width: "*", image: logo, fit: [180, 62] }, { width: "*", stack: [{ image: alcaldia, fit: [200, 60], alignment: "right" }] }], columnGap: 40, margin: [0, 30, 0, 0] },
+      { canvas: [{ type: "line", x1: 0, y1: 0, x2: 512, y2: 0, lineWidth: .6, lineColor: CI2.linea }], margin: [0, 16, 0, 0] },
+      { text: D.etiqueta.toUpperCase(), style: "kicker", margin: [0, 150, 0, 6] },
+      { text: D.tituloInf.toUpperCase(), font: "Bebas", fontSize: 40, color: "#6d6e71", characterSpacing: .6, lineHeight: 1 }, { ...desvanece(420, 3), margin: [0, 8, 0, 0] },
+      { text: `${titulo(TITULO)} de señales horizontales y verticales · ${lugar}`, fontSize: 12, color: CI2.ci2, margin: [0, 8, 0, 4] },
+      { text: "SANTA MARTA · MAGDALENA · COLOMBIA", fontSize: 7.5, color: CI2.suave, characterSpacing: .5, margin: [0, 4, 0, 0] },
+      { columns: [
+          { stack: [{ text: "ELABORADO POR", style: "metaLbl" }, { text: CONFIG.empresa, bold: true, fontSize: 8.5 }, { text: CONFIG.area, fontSize: 8 }] },
+          { stack: [{ text: "DIRIGIDO A", style: "metaLbl" }, { text: CONFIG.cliente[0], bold: true, fontSize: 8.5 }, { text: CONFIG.cliente[1], fontSize: 8 }] },
+          { stack: [{ text: "CONTRATO", style: "metaLbl" }, { text: "Concesión N.° 0002 de 2000", fontSize: 8.5 }, { text: "Emitido el " + hoyTxt, fontSize: 8 }] } ],
+        absolutePosition: { x: 50, y: 572 }, columnGap: 20 });
+    // ---------------- contenido
+    content.push({ text: "CONTENIDO", style: "kicker", pageBreak: "before" }, { text: "TABLA DE CONTENIDO", style: "h1" },
+      { ...desvanece(), margin: [0, 6, 0, 14] },
+      { toc: { title: { text: "" }, numberStyle: { bold: true, color: CI2.ci2, fontSize: 9 } } });
+    // ---------------- capítulo 1 (portadilla)
+    content.push({ stack: [
+        { ...banda(512, 6), margin: [0, 150, 0, 26] },
+        { text: "1.", font: "Bebas", fontSize: 44, color: CI2.menta, alignment: "center" },
+        h1(D.tituloInf.toUpperCase(), { alignment: "center", fontSize: 28, margin: [40, 4, 40, 0] }),
+        { text: `${TITULO} DE SEÑALES HORIZONTALES Y VERTICALES EN ${LUGAR}`, alignment: "center", fontSize: 9, color: CI2.ci2, margin: [40, 8, 40, 0] } ], pageBreak: "before" });
+    // ---------------- 1.1 – 1.7 (texto fijo de CI2)
+    content.push(...h2("1.1.", "Introducción", { pageBreak: "before" }), parrafo(T.introduccion(MES.split(" DE ")[0])),
+      ...h2("1.2.", "Objeto del contrato de concesión No. 0002 de 2000"), parrafo(T.objeto),
+      { text: T.objetoDatos, bold: true, fontSize: 8.5, color: CI2.osc, margin: [0, 2, 0, 12], lineHeight: 1.3 },
+      ...h2("1.3.", "Objetivo"), parrafo(T.objetivo), ...h2("1.4.", "Alcance"), parrafo(T.alcance),
+      ...h2("1.5.", "Localización"), parrafo(T.localizacion),
+      ...h2("1.6.", "Antecedentes – estado actual", { pageBreak: "before" }), parrafo(T.antecedentes.replace(/veintiuna \(21\) zonas/, `${ZN.length} zonas`)),
+      D.inventario ? parrafo(`Según el inventario del sistema a la fecha de este informe: ${D.inventario.map(([k, v]) => `${v.toLocaleString("es-CO")} ${k}`).join(", ")}.`) : {},
+      ...figura(figs.zonas, "Zonas de operación de CI2 en el Distrito de Santa Marta"),
+      { pageBreak: "before", table: { headerRows: 1, widths: [34, 82, "*"], body: [[{ text: "ZONA", style: "th" }, { text: "NOMBRE", style: "th" }, { text: "LÍMITES Y BARRIOS", style: "th" }]]
+          .concat(ZN.map(([z, n, d]) => [{ text: z, bold: true, color: CI2.ci2, alignment: "center" }, { text: n, bold: true }, { text: d, fontSize: 7 }])) },
+        fontSize: 7.5, layout: lineaTabla((i) => i === 0 ? CI2.ci2 : (i % 2 ? null : "#f4f6f6")), margin: [0, 0, 0, 10] },
+      ...h2("1.7.", "Información administrativa y legal", { pageBreak: "before" }),
+      ...T.administrativa.flatMap(([n, t, l]) => [{ text: [{ text: n + "  ", color: CI2.menta, bold: true }, t], style: "h3", tocItem: true, tocStyle: { fontSize: 8.5 }, tocMargin: [26, 1, 0, 1] }, vineta(l)]),
+      parrafo(T.administrativaNota));
+    // ---------------- 1.8 labores
+    let n = 0; const sec = () => `1.8.${++n}.`;
+    content.push(...h2("1.8.", D.etiqueta === "Informe por radicado" ? `Labores ejecutadas en ${lugar} – radicado N° ${D.periodo}` : `Labores ejecutadas en ${lugar} el mes de ${titulo(MES)}`, { pageBreak: "before" }), parrafo(T.labores),
+      { table: { widths: Array(4).fill("*"), body: [[
+        ...[[F.length, "Intervenciones"], [G.inv.length, "Inversión"], [G.mto.length, "Mantenimiento"], [G.ret.length, "Retiros y borrados"]].map(([v, t]) =>   // 2026-12-21: sin el 5.º cuadro "Sin clase de gasto" (nota interna, P171; con 5 cuadros y 4 anchos pdfmake se caía y el PDF quedaba colgado)
+          ({ stack: [{ text: String(v), fontSize: 22, bold: true, color: CI2.osc }, { text: t.toUpperCase(), fontSize: 7, color: CI2.suave, characterSpacing: .5 }], margin: [8, 6, 8, 6] }))]] },
+        // 2026-12-17 (ella): "deja las cajetas sin borde"
+      layout: { fillColor: () => CI2.claro, hLineColor: () => "#ffffff", vLineColor: () => "#ffffff", hLineWidth: () => 0, vLineWidth: (i, node) => (i === 0 || i === node.table.widths.length) ? 0 : 6 }, margin: [0, 4, 0, 6] },
+      { text: "POR TIPO DE INTERVENCIÓN", style: "h3" }, barrasPDF(cuenta(F, (r) => titulo(r.fila.tipoTxt)), (k) => color(k)),
+      { columns: [{ stack: [{ text: "POR FAMILIA", style: "h3" }, barrasPDF(cuenta(F, (r) => r.familia), null, 105)] }, { stack: [{ text: "POR ZONA", style: "h3" }, barrasPDF(cuenta(F, (r) => r.zona), null, 105)] }], columnGap: 20 },
+      ...(D.etiqueta === "Informe por radicado"
+        ? figura(figs.interv, `Localización de las intervenciones del radicado N° ${D.periodo}`, [512, 420])
+        : figuraConTabla(figs.interv, `Intervenciones por zona de operación – ${titulo(MES)}`,
+            figs.interv && figs.interv.sinZona ? `${figs.interv.sinZona} intervención(es) fuera de las zonas de operación no se cuentan en el mapa.` : null)));
+    const tablaH = (pag) => ({ pageBreak: "before", pageOrientation: pag });
+    content.push(...h2(sec(), "INVERSIÓN — instalación, reemplazo y reposición de elementos"), parrafo(T.inversion));
+    if (G.sencillas.length) content.push(...h2(sec(), "Inversión · señales verticales sencillas", tablaH("landscape")), ...fr07(G.sencillas, `REPORTE DE INSUMOS E INVERSIONES EN SEÑALES DE TRÁNSITO SENCILLAS REALIZADAS EN ${LUGAR}`, "INVERSION"));
+    if (G.dobles.length) content.push(...h2(sec(), "Inversión · señales verticales dobles", tablaH("landscape")), ...fr07(G.dobles, `REPORTE DE INSUMOS E INVERSIONES EN SEÑALES DE TRÁNSITO DOBLES REALIZADAS EN ${LUGAR}`, "INVERSION"));
+    if (G.conInv.length) content.push(...h2(sec(), "Inversión · sistemas de contención vehicular", tablaH("landscape")), ...fr07(G.conInv, `REPORTE DE INSUMOS E INVERSIONES EN CONTENCIÓN VEHICULAR — ${LUGAR}`, "INVERSION"));
+    const anexo = (lista, titulo2, actividad) => { if (!lista.some((r) => r.antes || r.despues || r.otra)) return;
+      content.push(...h2(sec(), titulo2, tablaH("portrait"))); lista.filter((r) => r.antes || r.despues || r.otra).forEach((r) => content.push(fr04(r, actividad))); };
+    let nAnexo = 0;
+    if (G.sencillas.length + G.dobles.length) anexo([...G.sencillas, ...G.dobles], `ANEXO ${++nAnexo} (Registro fotográfico de inversiones – Señales verticales)`, "INVERSIÓN");
+    if (G.demInv.length) content.push(...h2(sec(), "Inversión · demarcación horizontal", tablaH("landscape")), ...fr10(G.demInv));
+    if (G.demInv.length) anexo(G.demInv, `ANEXO ${++nAnexo} (Registro fotográfico de inversiones – Señales horizontales)`, "INVERSIÓN");
+    if (G.conInv.length) anexo(G.conInv, `ANEXO ${++nAnexo} (Registro fotográfico de inversiones – Contención vehicular)`, "INVERSIÓN");
+    const mtoTodo = [...G.vertMto, ...G.demMto, ...G.conMto];
+    if (mtoTodo.length) { content.push(...h2(sec(), "MANTENIMIENTO — operación y mantenimiento de elementos", tablaH("landscape")), parrafo(T.mantenimiento), ...fr07(mtoTodo, `REPORTE DE MANTENIMIENTO DE SEÑALIZACIÓN REALIZADO EN ${LUGAR}`));
+      // 2026-12-18 (ella): el registro fotográfico separado por familia también en mantenimiento
+      if (G.vertMto.length) anexo(G.vertMto, `ANEXO ${++nAnexo} (Registro fotográfico de mantenimiento – Señales verticales)`, "MANTENIMIENTO");
+      if (G.demMto.length) anexo(G.demMto, `ANEXO ${++nAnexo} (Registro fotográfico de mantenimiento – Señales horizontales)`, "MANTENIMIENTO");
+      if (G.conMto.length) anexo(G.conMto, `ANEXO ${++nAnexo} (Registro fotográfico de mantenimiento – Contención vehicular)`, "MANTENIMIENTO"); }
+    if (G.ret.length) { content.push(...h2(sec(), "RETIROS Y BORRADOS", tablaH("landscape")),
+        parrafo("Elementos retirados y demarcación borrada por la cuadrilla en el periodo."),
+        ...fr07(G.ret, `REPORTE DE RETIROS Y BORRADOS REALIZADOS EN ${LUGAR}`, "RETIRO"));
+      anexo(G.ret, `ANEXO ${++nAnexo} (Registro fotográfico de retiros y borrados)`, "RETIRO / BORRADO"); }
+    if (false && G.sin.length) { content.push(...h2(sec(), "Intervenciones sin clase de gasto", tablaH("landscape")),
+        { text: "Estas intervenciones no tienen escogida la clase de gasto (INVERSIÓN o MANTENIMIENTO) en su historial. Se listan aparte para corregirlas; no se asignan a ningún capítulo.", color: "#c0392b", fontSize: 8.5, margin: [0, 0, 0, 8] },
+        ...fr07(G.sin, `INTERVENCIONES SIN CLASE DE GASTO — ${LUGAR}`, "SIN"));
+      anexo(G.sin, `ANEXO ${++nAnexo} (Registro fotográfico – sin clase de gasto)`, "SIN CLASIFICAR"); }
+    // 1.9 planos: uno por grupo de intervenciones cercanas
+    if (planos.length) {
+      content.push(...h2("1.9.", "Localización de las intervenciones", tablaH("landscape")),
+        { text: "", margin: [0, 0, 0, 2] });   // 2026-12-20 (ella): sin notas internas (QGIS, atenuado…) en lo que se imprime
+      planos.forEach((img, i) => { const g = D.grupos[i] || { filas: [], titulo: "" };
+        const filasLeyenda = g.filas.map((r) => [{ text: String(r.num), bold: true, color: "#fff", fillColor: color(r.fila.tipo), alignment: "center" }, { text: r.fila.tipoTxt, bold: true, color: color(r.fila.tipo) }, r.fila.descripcion, [r.fila.direccion, r.fila.barrio].filter(Boolean).join(" · ") || "—", fecha(r.fila.fecha)]);
+        content.push({ stack: [
+          { text: [{ text: planos.length > 1 ? `${i + 1} DE ${planos.length}  ` : "", bold: true, color: CI2.ci2 }, { text: g.titulo || "", color: CI2.texto }], font: "Montserrat", fontSize: 9, margin: [0, 0, 0, 4] },
+          { image: img, width: 540, alignment: "center" },
+          { text: [{ text: `Figura ${++nFig}. `, bold: true, color: CI2.ci2 }, { text: `Localización de las intervenciones${planos.length > 1 ? ` (${i + 1} de ${planos.length})` : ""}: ${g.titulo || ""}`, color: CI2.osc }], font: "Montserrat", fontSize: 8.5, alignment: "center", margin: [0, 4, 0, 1] },
+          { text: D.fuentePlano || FUENTE_PLANO, fontSize: 6.8, color: CI2.suave, alignment: "center", margin: [0, 0, 0, 4] },
+          { columns: (() => { const mitad = Math.ceil(filasLeyenda.length / 2), tab = (b) => ({ width: "*", table: { widths: [14, 62, "*", 40], body: b.map((f) => [f[0], f[1], { text: [f[2], { text: f[3] !== "—" ? "  ·  " + f[3] : "", color: CI2.suave }] }, f[4]]) }, fontSize: 6.6, layout: lineaTabla() });
+              return filasLeyenda.length > 4 ? [tab(filasLeyenda.slice(0, mitad)), tab(filasLeyenda.slice(mitad))] : [tab(filasLeyenda.length ? filasLeyenda : [[{ text: "" }, "", "", "", ""]])]; })(), columnGap: 8, margin: [0, 4, 0, 0] }],
+          pageBreak: i ? "before" : undefined });
+      });
+    }
+    // 2026-12-18 (ella): "que la firma solo sea al final": una sola firma al cierre del informe (antes una por bitácora)
+    content.push({ ...firma(), margin: [0, 24, 0, 0] });
+
+    return {
+      pageSize: "LETTER", pageOrientation: "portrait", pageMargins: [50, 92, 50, 62],
+      info: { title: D.tituloInf, author: CONFIG.empresa, subject: `Señalización vial — ${lugar}` },
+      defaultStyle: { font: "Arimo", fontSize: 9, color: CI2.texto, lineHeight: 1.15 },
+      styles: { kicker: { font: "Bebas", fontSize: 14, color: "#006c67", characterSpacing: 1 }, h1: { font: "Bebas", fontSize: 26, color: "#6d6e71", characterSpacing: .5 },
+                h2: { font: "Bebas", fontSize: 20, color: "#6d6e71", characterSpacing: .5, margin: [0, 4, 0, 0] }, h3: { font: "Montserrat", fontSize: 8.5, bold: true, color: CI2.ci2, characterSpacing: .5, margin: [0, 6, 0, 4] },
+                th: { font: "Montserrat", fontSize: 6.5, bold: true, color: "#ffffff", alignment: "center" }, metaLbl: { font: "Montserrat", fontSize: 6.5, bold: true, color: CI2.suave, characterSpacing: .7, margin: [0, 0, 0, 2] } },
+      background: (pag, tam) => pag === 1 ? [] : [{ image: ciudad, width: tam.width, opacity: .045, absolutePosition: { x: 0, y: tam.height - 62 - tam.width * 530 / 1930 } }],
+      header: (pag, total, tam) => pag === 1 ? null : { stack: [ondasArriba(tam.width),
+        { table: { widths: [90, "*", 90], body: [[{ image: logo, width: 74, margin: [4, 4, 0, 2] },
+            { text: [{ text: D.tituloInf.toUpperCase() + "\n", bold: true, color: CI2.osc }, { text: CONFIG.empresa + "  ·  ", color: CI2.suave }, { text: titulo(TITULO), bold: true, color: CI2.menta }], fontSize: 7.5, alignment: "center", margin: [0, 6, 0, 0] },
+            { image: alcaldia, width: 82, alignment: "right", margin: [0, 7, 4, 0] }]] },
+          layout: { hLineColor: () => CI2.linea, vLineColor: () => CI2.linea, hLineWidth: () => .6, vLineWidth: () => .6, fillColor: () => "#ffffff" }, margin: [50, 12, 50, 0] }] },
+      footer: (pag, total, tam) => pag === 1 ? null : { stack: [
+        { columns: [{ text: `${CONFIG.empresa} · ${CONFIG.area}`, fontSize: 7, color: CI2.suave },
+          { text: [{ text: "Página  ", color: CI2.suave }, { text: String(pag), bold: true, color: CI2.ci2 }, { text: " | " + total, color: CI2.suave }], fontSize: 8, alignment: "right" }], margin: [50, 10, 50, 6] },
+        ondasAbajo(tam.width)] },
+      content,
+    };
+  }
+
+  // ============================================================================================ Excel (formato CI2)
+  // Mismas hojas que los informes de mayo: una por grupo (sencillas, dobles, demarcación FR-10, mantenimiento) + fotográfico
+  $("excel").onclick = async () => {
+    if (!DATOS) return;
+    $("excel").disabled = true; $("estado").textContent = "Armando el Excel…"; avisoArmando("Excel");
+    try {
+      if (DATOS.mapaListo) await DATOS.mapaListo;
+      const D = DATOS, F = D.filas, G = grupos(F), sector = (SEL.modo === "radicado" ? ($("sector").value || "Santa Marta") : "Santa Marta").toUpperCase(), MES = mesTxt(D),
+      LUGAR = sector === "SANTA MARTA" ? "EL DISTRITO DE SANTA MARTA" : `EL SECTOR DE ${sector}`, lugar = sector === "SANTA MARTA" ? "el Distrito de Santa Marta" : `el sector de ${titulo(sector)}`;
+      const wb = new ExcelJS.Workbook(); wb.creator = CONFIG.empresa; wb.created = new Date();
+      const idLogo = wb.addImage({ base64: await pngDataURL("ci2-logo.png"), extension: "png" });
+      const idAlc = wb.addImage({ base64: await pngDataURL("alcaldia.png"), extension: "png" });
+      const VERDE = "FF006B63", OSC = "FF00503A", MENTA = "FF00A890", CIAN = "FF00B8B8", CLARO = "FFF2F5F4", RAYA = "FFF4F6F6", LINEA = "FFC9CFCE";
+      const borde = { top: { style: "thin", color: { argb: LINEA } }, left: { style: "thin", color: { argb: LINEA } }, bottom: { style: "thin", color: { argb: LINEA } }, right: { style: "thin", color: { argb: LINEA } } };
+      const relleno = (c) => ({ type: "pattern", pattern: "solid", fgColor: { argb: c } });
+      const L = (i) => String.fromCharCode(64 + i);
+      function hoja(nombre, f, titulo1, sub, anchos, horizontal = true) {
+        const ws = wb.addWorksheet(nombre.slice(0, 31), { views: [{ state: "frozen", ySplit: 8, showGridLines: false }],
+          pageSetup: { paperSize: 1, orientation: horizontal ? "landscape" : "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true,
+                       margins: { left: .4, right: .4, top: .5, bottom: .5, header: .2, footer: .2 }, printTitlesRow: "8:8" },
+          headerFooter: { oddFooter: `&L&8${CONFIG.empresa} · ${CONFIG.area}&R&8Página &P de &N` } });
+        const nc = anchos.length; ws.columns = anchos.map((w) => ({ width: w }));
+        // banda de color (ondas CI2)
+        for (let i = 1; i <= nc; i++) ws.getCell(1, i).fill = relleno(i <= nc * .55 ? VERDE : i <= nc * .8 ? MENTA : CIAN);
+        ws.getRow(1).height = 6;
+        [2, 3, 4].forEach((r) => ws.getRow(r).height = 20);
+        ws.addImage(idLogo, { tl: { col: 0.15, row: 1.2 }, ext: { width: 150, height: 50 } });
+        const angosta = nc < 8, c0 = angosta ? "B" : "C", c1 = angosta ? L(nc - 1) : L(nc - 2);
+        ws.addImage(idAlc, angosta ? { tl: { col: nc - 1 + 0.05, row: 1.3 }, ext: { width: 128, height: 38 } } : { tl: { col: nc - 1.9, row: 1.25 }, ext: { width: 165, height: 49 } });
+        ws.mergeCells(`${c0}2:${c1}2`); ws.getCell(`${c0}2`).value = titulo1;
+        ws.getCell(`${c0}2`).font = { bold: true, size: 13, color: { argb: OSC } }; ws.getCell(`${c0}2`).alignment = { horizontal: "center", vertical: "middle" };
+        ws.mergeCells(`${c0}3:${c1}3`);
+        ws.getCell(`${c0}3`).value = { richText: [{ text: `Código ${f.codigo}   ·   Versión ${f.version}   ·   Emisión ${f.emision}   ·   `, font: { size: 9, color: { argb: "FF6B7372" } } }, { text: MES, font: { size: 9, bold: true, color: { argb: VERDE } } }] };
+        ws.getCell(`${c0}3`).alignment = { horizontal: "center" };
+        ws.mergeCells(`${c0}4:${c1}4`); ws.getCell(`${c0}4`).value = `${CONFIG.empresa} · ${CONFIG.area}`;
+        ws.getCell(`${c0}4`).font = { size: 9, color: { argb: "FF6B7372" } }; ws.getCell(`${c0}4`).alignment = { horizontal: "center" };
+        ws.mergeCells(`A6:${L(nc)}6`); ws.getCell("A6").value = sub;
+        ws.getCell("A6").font = { bold: true, size: 10, color: { argb: "FFFFFFFF" } }; ws.getCell("A6").fill = relleno(OSC);
+        ws.getCell("A6").alignment = { horizontal: "center", vertical: "middle", wrapText: true }; ws.getRow(6).height = 24;
+        return ws;
+      }
+      function cabecera(ws, fila, nombres) { const r = ws.getRow(fila); r.values = nombres; r.height = 22;
+        r.eachCell((c) => { c.fill = relleno(VERDE); c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; c.border = borde; }); }
+      function cuerpo(ws, filas, alinear) {
+        filas.forEach((vals, i) => { const row = ws.addRow(vals); row.font = { size: 9, color: { argb: "FF33413F" } };
+          row.eachCell({ includeEmpty: true }, (c, n) => { c.border = borde; c.alignment = { vertical: "middle", wrapText: true, horizontal: alinear[n - 1] || "left" }; if (i % 2) c.fill = relleno(RAYA); if (c.value instanceof Date) c.numFmt = "dd/mm/yyyy"; }); });
+      }
+      function totalYFirma(ws, totales, colTotal, nc, fmt, colUni) {   // totales = [[etiqueta, valor, unidad?]] (2026-12-18: uno por unidad)
+        totales.forEach(([etiqueta, valor, uni]) => { const t = ws.addRow([]); t.getCell(1).value = etiqueta; ws.mergeCells(t.number, 1, t.number, colTotal - 1);
+        t.getCell(colTotal).value = valor; if (fmt) t.getCell(colTotal).numFmt = fmt; if (colUni && uni) t.getCell(colUni).value = uni;
+        for (let i = 1; i <= nc; i++) { const c = t.getCell(i); c.fill = relleno("FFE3E9E8"); c.font = { bold: true, color: { argb: OSC } }; c.border = borde; c.alignment = { horizontal: i < colTotal ? "right" : "center" }; } });
+        ws.addRow([]); ws.addRow([]);
+        const r1 = ws.addRow(["Revisó"]); r1.font = { size: 9, color: { argb: "FF6B7372" } };
+        ws.addRow([]); const r2 = ws.addRow([CONFIG.reviso[0]]); r2.font = { bold: true, size: 10 }; r2.getCell(1).border = { top: { style: "thin" } }; r2.getCell(2).border = { top: { style: "thin" } }; r2.getCell(3).border = { top: { style: "thin" } };
+        ws.addRow([CONFIG.reviso[1]]).font = { size: 9 };
+      }
+      const COLS07 = [["FECHA", 12], ["CÓDIGO", 10], ["DESCRIPCIÓN", 36], ["CANT.", 8], ["UNIDAD", 8], ["DIRECCIÓN", 30], ["COORDENADAS", 30], ["BARRIO", 20], ["ZONA", 8], ["PATOLOGÍA", 15], ["DETALLE", 14]];
+      function hoja07(nombre, sub, lista, gasto = "MANTENIMIENTO") {
+        const ws = hoja(nombre, CONFIG.fr07, (GASTO_TXT[gasto] || GASTO_TXT.MANTENIMIENTO).titulo, sub, COLS07.map((c) => c[1]));
+        cabecera(ws, 8, COLS07.map((c) => c[0]));
+        cuerpo(ws, lista.map((r) => { const f = r.fila; return [f.fecha ? new Date(f.fecha) : "", f.codigo, f.descripcion.toUpperCase(), red1(f.cantidad), UNI_TXT[f.unidad] || f.unidad, f.direccion.toUpperCase(), f.waypoint, f.barrio.toUpperCase(), f.zona, f.patologia, f.detalle]; }),
+          ["center", "center", "left", "center", "center", "left", "left", "left", "center", "center", "center"]);
+        ws.getColumn(4).numFmt = "#,##0.#";
+        totalYFirma(ws, totalesPorUnidad(lista).map(([u, v]) => [`TOTAL (${UNI_TXT[u] || u})`, v, UNI_TXT[u] || u]), 4, COLS07.length, "#,##0.#", 5);
+        ws.autoFilter = { from: { row: 8, column: 1 }, to: { row: 8 + lista.length, column: COLS07.length } };
+      }
+      // RESUMEN
+      const rs = hoja("RESUMEN", CONFIG.fr07, "INFORME DE OPERACIÓN Y MANTENIMIENTO E INVERSIÓN", `${LUGAR} — ${MES}`, [28, 10, 4, 26, 10, 4, 24, 10, 20, 12]);
+      const bloque = (col, tit, pares) => { rs.getCell(8, col).value = tit; rs.getCell(8, col + 1).value = "N.º";
+        [col, col + 1].forEach((k) => { const c = rs.getCell(8, k); c.fill = relleno(VERDE); c.font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 }; c.border = borde; });
+        pares.forEach(([k, v], i) => { [[col, k], [col + 1, v]].forEach(([cc, vv]) => { const c = rs.getCell(9 + i, cc); c.value = vv; c.border = borde; c.font = { size: 9 }; if (i % 2) c.fill = relleno(RAYA); }); }); };
+      bloque(1, "TIPO DE INTERVENCIÓN", cuenta(F, (r) => titulo(r.fila.tipoTxt))); bloque(4, "FAMILIA", cuenta(F, (r) => r.familia)); bloque(7, "ZONA", cuenta(F, (r) => r.zona));
+      [["Intervenciones", F.length], ["Inversión", G.inv.length], ["Mantenimiento", G.mto.length], ["Retiros y borrados", G.ret.length]].forEach(([k, v], i) => {
+        const a = rs.getCell(9 + i, 9), b = rs.getCell(9 + i, 10); a.value = k; b.value = v; a.font = { size: 9, bold: true, color: { argb: OSC } };
+        b.font = { size: 13, bold: true, color: { argb: k === "Sin clase de gasto" && v ? "FFC0392B" : VERDE } }; a.fill = relleno(CLARO); b.fill = relleno(CLARO); a.border = borde; b.border = borde; });
+      rs.getCell(8, 9).value = "TOTALES"; rs.getCell(8, 9).fill = relleno(OSC); rs.getCell(8, 9).font = { bold: true, color: { argb: "FFFFFFFF" }, size: 9 };
+      const figsX = await figurasInforme(D);
+      if (figsX.interv) { const fin = 9 + Math.max(cuenta(F, (r) => r.zona).length, cuenta(F, (r) => r.fila.tipo).length, 4) + 2;
+        rs.getCell(fin, 1).value = "MAPA — INTERVENCIONES POR ZONA"; rs.getCell(fin, 1).font = { bold: true, color: { argb: VERDE } };
+        const ancho = 640, alto = Math.round(ancho * figsX.interv.alto / figsX.interv.ancho);
+        rs.addImage(wb.addImage({ base64: figsX.interv.url, extension: "jpeg" }), { tl: { col: 0, row: fin }, ext: { width: ancho, height: alto } }); }
+      if (G.sencillas.length) hoja07("INV VERTICALES SENCILLAS", `REPORTE DE INSUMOS E INVERSIONES EN SEÑALES DE TRÁNSITO SENCILLAS REALIZADAS EN ${LUGAR}`, G.sencillas, "INVERSION");
+      if (G.dobles.length) hoja07("INV VERTICALES DOBLES", `REPORTE DE INSUMOS E INVERSIONES EN SEÑALES DE TRÁNSITO DOBLES REALIZADAS EN ${LUGAR}`, G.dobles, "INVERSION");
+      if (G.conInv.length) hoja07("INV CONTENCION", `REPORTE DE INSUMOS E INVERSIONES EN CONTENCIÓN VEHICULAR — ${LUGAR}`, G.conInv, "INVERSION");
+      if (G.demInv.length) {   // FR-10
+        const C10 = [["ÍTEM", 7], ["FECHA", 12], ["DESCRIPCIÓN", 40], ["DIRECCIÓN", 30], ["COORDENADAS", 28], ["BARRIO", 20], ["ZONA", 8], ["LONGITUD", 11], ["ANCHO", 9], ["CANT.", 8], ["UNIDAD", 9], ["ÁREA", 11], ["PINTURA", 16]];
+        const ws = hoja("MEMORIA DEMARCACION", CONFIG.fr10, "MEMORIA DE CÁLCULO DE SEÑALIZACIÓN HORIZONTAL", `SITIO: ${sector}`, C10.map((c) => c[1]));
+        cabecera(ws, 8, C10.map((c) => c[0]));
+        cuerpo(ws, G.demInv.map((r, i) => { const f = r.fila; return [i + 1, f.fecha ? new Date(f.fecha) : "", f.descripcion.toUpperCase(), (f.direccion || "").toUpperCase(), f.waypoint || "", (f.barrio || "").toUpperCase(), f.zona || "",
+          f.longitud === null ? "" : red1(f.longitud), f.ancho ?? "", red1(f.cantidad), UNI_TXT[f.unidad] || f.unidad, f.area === null ? "" : red1(f.area), titulo(f.pintura)]; }),
+          ["center", "center", "left", "left", "left", "left", "center", "right", "right", "center", "center", "right", "center"]);
+        ws.getColumn(8).numFmt = "0.0"; ws.getColumn(9).numFmt = "0.00"; ws.getColumn(10).numFmt = "#,##0.#"; ws.getColumn(12).numFmt = "0.0";
+        totalYFirma(ws, [["TOTAL ÁREA (m²)", red1(G.demInv.reduce((s, r) => s + (Number(r.fila.area) || 0), 0))]], 12, C10.length, "0.0");
+      }
+      const mtoTodo = [...G.vertMto, ...G.demMto, ...G.conMto];
+      if (mtoTodo.length) hoja07("MANTENIMIENTO", `REPORTE DE MANTENIMIENTO DE SEÑALIZACIÓN REALIZADO EN ${LUGAR}`, mtoTodo);
+      const planosX = await planosEnLinea(D); $("estado").textContent = "Armando el Excel…";
+      if (planosX.length) {
+        const ws = hoja("LOCALIZACION", CONFIG.fr07, "LOCALIZACIÓN DE LAS INTERVENCIONES", `${MES}`, [6, 18, 30, 34, 14, 12, 12, 12, 12, 12]);
+        let r0 = 8;
+        planosX.forEach((img, i) => { const g = D.grupos[i] || { filas: [], titulo: "" };
+          ws.mergeCells(r0, 1, r0, 10); ws.getCell(r0, 1).value = `${planosX.length > 1 ? `${i + 1} DE ${planosX.length} — ` : ""}${g.titulo}`; ws.getCell(r0, 1).font = { bold: true, color: { argb: VERDE }, size: 11 };
+          ws.addImage(wb.addImage({ base64: img, extension: "jpeg" }), { tl: { col: 0, row: r0 }, ext: { width: 960, height: 540 } });
+          r0 += 29;
+          g.filas.forEach((r) => { const row = ws.getRow(r0++); row.values = [r.num, r.fila.tipoTxt, r.fila.descripcion, [r.fila.direccion, r.fila.barrio].filter(Boolean).join(" · "), fecha(r.fila.fecha)];
+            row.getCell(1).fill = relleno("FF" + color(r.fila.tipo).slice(1)); row.getCell(1).font = { bold: true, color: { argb: "FFFFFFFF" } }; row.getCell(1).alignment = { horizontal: "center" };
+            row.getCell(2).font = { bold: true, color: { argb: "FF" + color(r.fila.tipo).slice(1) } }; for (let k = 1; k <= 5; k++) row.getCell(k).border = borde; });
+          r0 += 2; });
+      }
+      if (G.ret.length) hoja07("RETIROS Y BORRADOS", `REPORTE DE RETIROS Y BORRADOS REALIZADOS EN ${LUGAR}`, G.ret, "RETIRO");
+      if (false && G.sin.length) hoja07("SIN CLASE DE GASTO", `SIN CLASE DE GASTO: FALTA ESCOGER INVERSIÓN O MANTENIMIENTO EN EL HISTORIAL — ${LUGAR}`, G.sin, "SIN");
+      // FR-04
+      const conFoto = F.filter((r) => r.antes || r.despues || r.otra);
+      if (conFoto.length) {
+        const ws = hoja("REPORTE FOTOGRAFICO", CONFIG.fr04, "REPORTE FOTOGRÁFICO", `INFORME: ${MES} — DEPARTAMENTO DE OPERACIONES Y MANTENIMIENTO`, [44, 44, 18, 18, 18, 20], false);
+        cabecera(ws, 8, ["ANTES", "DESPUÉS", "DATOS DE LA INTERVENCIÓN", "", "", ""]); ws.mergeCells("C8:F8");
+        let r0 = 9, nro = 0;
+        for (const [i, r] of conFoto.entries()) {
+          ws.getRow(r0).height = 178;
+          for (const [col, url] of [[0, r.antes || r.otra], [1, r.despues]]) { if (!url) continue;
+            try { ws.addImage(wb.addImage({ base64: await aDataURL(url, 900), extension: "jpeg" }), { tl: { col: col + 0.04, row: r0 - 1 + 0.04 }, ext: { width: 300, height: 228 } }); } catch (e) { /* sin foto */ } }
+          const f = r.fila, act = /INVERS/i.test(f.detalle) ? "INVERSIÓN" : /MANTEN/i.test(f.detalle) ? "MANTENIMIENTO" : "SIN CLASIFICAR"; ws.mergeCells(r0, 3, r0, 6);
+          const c = ws.getCell(r0, 3);
+          c.value = { richText: [{ text: `N° ${++nro} – ${++nro}\n`, font: { bold: true, size: 9, color: { argb: MENTA } } },
+            { text: `${f.descripcion.toUpperCase()}\n`, font: { bold: true, size: 11, color: { argb: OSC } } },
+            { text: `${titulo(f.tipoTxt)} · ${act}\n\n`, font: { bold: true, size: 9, color: { argb: VERDE } } },
+            { text: `DIRECCIÓN: ${f.direccion.toUpperCase()}\nBARRIO: ${f.barrio.toUpperCase()}   ZONA: ${f.zona}\nFECHA DE LA FOTOGRAFÍA: ${fecha(f.fecha)}\n\nCOMENTARIOS: ${f.comentario || titulo(f.tipoTxt) + " de " + f.descripcion}`, font: { size: 9 } }] };
+          c.alignment = { wrapText: true, vertical: "top" };
+          for (let k = 1; k <= 6; k++) { ws.getCell(r0, k).border = borde; if (i % 2) ws.getCell(r0, k).fill = relleno(RAYA); }
+          r0++;
+        }
+      }
+      // 2026-12-18: REVISIÓN DE CALIDAD (hoja aparte, de trabajo interno; no es un formato CI2)
+      if (false && D.calidad && D.calidad.length) {   // 2026-12-20 (ella): lo interno no se entrega; la revisión se ve en pantalla
+        const ws = hoja("REVISION CALIDAD", CONFIG.fr07, "REVISIÓN DE CALIDAD DE LOS DATOS", `${D.calidad.length} PROBLEMAS PARA CORREGIR ANTES DE ENTREGAR — ${MES}`, [8, 40, 16, 12, 16, 40, 44, 18]);
+        cabecera(ws, 8, ["ERROR", "PROBLEMA", "RADICADO", "FECHA", "TRABAJO", "ELEMENTO", "DETALLE", "DÓNDE"]);
+        const NOMQ = { informe: "En el informe", radicado: "Fuera del informe (radicado)", servicio: "Del servicio" };
+        cuerpo(ws, D.calidad.map((q) => [q.cod, q.texto, q.radicado || "", q.fecha ? new Date(q.fecha) : "", q.tipo, q.elemento, q.detalle, NOMQ[q.alcance]]),
+          ["center", "left", "center", "center", "center", "left", "left", "center"]);
+        ws.autoFilter = { from: { row: 8, column: 1 }, to: { row: 8 + D.calidad.length, column: 8 } };
+      }
+      // toda la letra en Arial (la de los formatos CI2), conservando tamaño, negrita y color
+      wb.eachSheet((ws) => ws.eachRow({ includeEmpty: true }, (row) => row.eachCell({ includeEmpty: true }, (c) => {
+        if (c.value && c.value.richText) c.value = { richText: c.value.richText.map((r) => ({ ...r, font: { ...(r.font || {}), name: "Arial" } })) };
+        c.font = { ...(c.font || {}), name: "Arial" }; })));
+      const buf = await wb.xlsx.writeBuffer();
+      entregar(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `Informe_OyM_CI2_${D.periodo.replace(/[^\w-]/g, "_")}.xlsx`, "Excel");
+    } catch (e) { console.error(e); $("estado").textContent = "Error en el Excel: " + e.message;
+      avisoEntrega(`<div class="tt" style="color:#c0392b">No se pudo armar el Excel</div><div class="tx">${esc(e.message || String(e))}</div>`); }
+    finally { $("excel").disabled = false; }
+  };
 });
 </script>
 </body>
