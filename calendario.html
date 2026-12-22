@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento de radicados</title>
+<!-- 2026-12-22 (ella): calendario tipo "calendario de eventos": año a escoger, 12 meses con sus días y cada radicado
+     en el día de su fecha de radicado, con el color de su estado; detalle abajo. Se muestra dentro de la página
+     "Seguimiento radicados" de las apps (widget Insertar). Lee la vista del rol: ?rol=SECRETARIA (defecto) o ?rol=CI2. -->
+<link rel="stylesheet" href="https://js.arcgis.com/4.32/esri/themes/light/main.css">
+<script src="https://js.arcgis.com/4.32/"></script>
+<style>
+  :root { --azul:#00568d; --cielo:#10abe2; --texto:#1f2a33; --suave:#6b7885; --linea:#e3e8ec; --fondo:#f2f7fb; }
+  body.ci2 { --azul:#00503a; --cielo:#00a890; --fondo:#f2f5f4; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Inter, "Segoe UI", Arial, sans-serif; color:var(--texto); background:var(--fondo); font-size:13px; }
+  .caja { background:#fff; border:1px solid var(--linea); border-radius:14px; padding:14px 16px; margin:10px; box-shadow:0 4px 16px rgba(0,40,80,.05); }
+  .cab { display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+  .cab h1 { margin:0; font-size:16px; color:var(--azul); }
+  .cab .sub { color:var(--suave); font-size:12.5px; }
+  .cab select { margin-left:auto; padding:6px 12px; border-radius:999px; border:1px solid var(--azul); color:var(--azul); font-weight:700; font-size:13px; background:#fff; }
+  .ley { display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:8px; font-size:11.5px; font-weight:600; color:var(--suave); text-transform:uppercase; letter-spacing:.03em; }
+  .ley i { display:inline-block; width:11px; height:11px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .meses { display:grid; grid-template-columns:repeat(6, 1fr); gap:10px; margin-top:12px; }
+  @media (max-width:1300px) { .meses { grid-template-columns:repeat(4, 1fr); } }
+  @media (max-width:900px) { .meses { grid-template-columns:repeat(2, 1fr); } }
+  @media (max-width:520px) { .meses { grid-template-columns:1fr; } }
+  .mes { border:1px solid var(--linea); border-radius:12px; padding:8px 8px 10px; }
+  .mes h2 { margin:2px 0 6px; text-align:center; font-size:12px; letter-spacing:.06em; color:var(--texto); }
+  .grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:3px; }
+  .dn { text-align:center; font-size:9.5px; color:var(--suave); font-weight:600; padding-bottom:2px; }
+  .d { min-height:26px; border-radius:6px; background:#f1f4f7; text-align:center; font-size:11px; padding-top:4px; color:#4a5662; position:relative; }
+  .d.v { background:transparent; }
+  .d.hoy { outline:1.5px solid #e0a100; }
+  .d.con { color:#fff; font-weight:800; cursor:pointer; }
+  .d small { display:block; font-size:7.5px; font-weight:700; line-height:1.1; margin-top:1px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 1px; }
+  .d.sel { box-shadow:0 0 0 2px var(--texto); }
+  .sinf { margin-top:10px; font-size:12px; color:var(--suave); }
+  .pill { display:inline-block; padding:2px 9px; border-radius:999px; color:#fff; font-size:10.5px; font-weight:700; letter-spacing:.02em; margin:2px 4px 2px 0; }
+  table { width:100%; border-collapse:collapse; font-size:12.5px; }
+  th { text-align:left; color:var(--suave); font-weight:600; font-size:11.5px; padding:7px 8px; background:#f6f8fa; }
+  td { padding:7px 8px; border-top:1px solid var(--linea); vertical-align:top; }
+  tr.marca td { background:#fff7df; }
+  h3 { margin:0 0 8px; font-size:15px; color:var(--azul); }
+  #estado { color:var(--suave); padding:20px; }
+  button.entrar { padding:8px 18px; border-radius:999px; border:0; background:var(--azul); color:#fff; font-weight:700; cursor:pointer; }
+</style>
+</head>
+<body>
+<div id="estado">Conectando… <button class="entrar" id="entrar" style="display:none">Iniciar sesión</button></div>
+<div id="app" style="display:none">
+  <div class="caja">
+    <div class="cab"><h1>Seguimiento de radicados</h1><span class="sub" id="resumen"></span>
+      <select id="anio" title="Año"></select></div>
+    <div class="ley" id="ley"></div>
+    <div class="meses" id="meses"></div>
+    <div class="sinf" id="sinf"></div>
+  </div>
+  <div class="caja"><h3>Detalle de radicados <span class="sub" id="detsub" style="font-size:12px;font-weight:400;color:var(--suave)"></span></h3>
+    <table><thead><tr><th>Radicado</th><th>Fecha de radicado</th><th>Estado</th><th>Cuadrilla</th><th>Fecha de programación</th><th>Descripción</th><th>Motivo de devolución</th></tr></thead>
+      <tbody id="filas"></tbody></table></div>
+</div>
+<script>
+const P = new URLSearchParams(location.search);
+const ROL = (P.get("rol") || "SECRETARIA").toUpperCase();
+if (ROL === "CI2") document.body.classList.add("ci2");
+const CONFIG = {
+  portal: "https://ansv-hub.maps.arcgis.com",
+  appId: "d1sM8WLdTQfAviHO",
+  capa: `https://services6.arcgis.com/lbes5la6zMXAtp73/arcgis/rest/services/Senalizacion_Vial_SM_${ROL}/FeatureServer/0`,
+};
+const ESTADOS = { DISENO: ["En diseño", "#e0a100"], PROGRAMACION: ["Programado", "#10abe2"], DEVUELTA: ["Devuelto", "#d64545"],
+                  EJECUTADA: ["Ejecutado", "#2e9e5b"] };
+const SIN = ["Sin estado", "#8a96a3"];
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const $ = (id) => document.getElementById(id);
+const fmt = (ms) => ms ? new Date(ms).toLocaleDateString("es-CO", { day:"2-digit", month:"2-digit", year:"numeric" }) : "—";
+const est = (c) => ESTADOS[c] || SIN;
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+require(["esri/identity/OAuthInfo", "esri/identity/IdentityManager", "esri/request"], (OAuthInfo, esriId, esriRequest) => {
+  const enMarco = window.top !== window.self;   // dentro de la app: la ventana de inicio va en popup
+  esriId.registerOAuthInfos([new OAuthInfo({ appId: CONFIG.appId, portalUrl: CONFIG.portal, popup: enMarco, flowType: "authorization-code",
+                                             popupCallbackUrl: new URL("oauth-callback.html", location.href).href })]);
+  const sharing = CONFIG.portal + "/sharing";
+  esriId.checkSignInStatus(sharing).then(cargar).catch(() => {
+    $("estado").firstChild.textContent = "Para ver el calendario inicie sesión con su cuenta de ArcGIS. ";
+    $("entrar").style.display = ""; $("entrar").onclick = () => esriId.getCredential(sharing).then(cargar);
+  });
+
+  async function cargar() {
+    $("estado").textContent = "Cargando radicados…";
+    let out = [], off = 0;
+    while (true) {
+      const r = (await esriRequest(CONFIG.capa + "/query", { query: { f:"json", where:"1=1", returnGeometry:false, resultOffset:off, resultRecordCount:1000,
+        outFields:"objectid,radicado,fecha_radicado,estado_intervencion,cuadrilla_asignada,fecha_programacion,descripcion,motivo_devolucion" }, responseType:"json" })).data;
+      if (r.error) throw new Error(r.error.message);
+      out = out.concat((r.features || []).map((f) => f.attributes));
+      if (!r.exceededTransferLimit) break; off += 1000;
+    }
+    const hoy = new Date();
+    const anios = new Set([hoy.getFullYear()]);
+    out.forEach((a) => a.fecha_radicado && anios.add(new Date(a.fecha_radicado).getFullYear()));
+    $("anio").innerHTML = [...anios].sort((x, y) => y - x).map((y) => `<option>${y}</option>`).join("");
+    $("anio").value = P.get("anio") || hoy.getFullYear();
+    $("anio").onchange = () => pintar(out);
+    $("ley").innerHTML = Object.values(ESTADOS).map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+    $("estado").style.display = "none"; $("app").style.display = "";
+    pintar(out);
+  }
+
+  function pintar(todos) {
+    const y = +$("anio").value, hoy = new Date();
+    const delAnio = todos.filter((a) => a.fecha_radicado && new Date(a.fecha_radicado).getFullYear() === y)
+                         .sort((a, b) => a.fecha_radicado - b.fecha_radicado);
+    const sinFecha = todos.filter((a) => !a.fecha_radicado);
+    const porEstado = {}; delAnio.forEach((a) => porEstado[a.estado_intervencion] = (porEstado[a.estado_intervencion] || 0) + 1);
+    $("resumen").textContent = `${delAnio.length} ${delAnio.length === 1 ? "radicado" : "radicados"} en ${y}` +
+      (delAnio.length ? " · " + Object.entries(porEstado).map(([k, n]) => `${est(k)[0]}: ${n}`).join(" · ") : "");
+    const porDia = {};
+    delAnio.forEach((a) => { const d = new Date(a.fecha_radicado); (porDia[`${d.getMonth()}-${d.getDate()}`] ||= []).push(a); });
+    let h = "";
+    for (let m = 0; m < 12; m++) {
+      h += `<div class="mes"><h2>${MESES[m].toUpperCase()} ${y}</h2><div class="grid">` +
+           ["Lu","Ma","Mi","Ju","Vi","Sa","Do"].map((x) => `<div class="dn">${x}</div>`).join("");
+      const vacias = (new Date(y, m, 1).getDay() + 6) % 7, dias = new Date(y, m + 1, 0).getDate();
+      for (let i = 0; i < vacias; i++) h += `<div class="d v"></div>`;
+      for (let d = 1; d <= dias; d++) {
+        const rs = porDia[`${m}-${d}`], esHoy = y === hoy.getFullYear() && m === hoy.getMonth() && d === hoy.getDate();
+        if (!rs) { h += `<div class="d${esHoy ? " hoy" : ""}">${d}</div>`; continue; }
+        const cols = rs.map((a) => est(a.estado_intervencion)[1]);
+        const fondo = cols.length === 1 ? cols[0] : `linear-gradient(90deg, ${cols.map((c, i) => `${c} ${i * 100 / cols.length}% ${(i + 1) * 100 / cols.length}%`).join(", ")})`;
+        const tip = rs.map((a) => `${a.radicado} — ${est(a.estado_intervencion)[0]}`).join("\n");
+        h += `<div class="d con${esHoy ? " hoy" : ""}" style="background:${fondo}" title="${esc(tip)}" data-dia="${m}-${d}">${d}` +
+             `<small>${esc(rs.map((a) => String(a.radicado || "").replace(/^SAL-/, "")).join(" "))}</small></div>`;
+      }
+      h += `</div></div>`;
+    }
+    $("meses").innerHTML = h;
+    $("sinf").innerHTML = sinFecha.length ? `<b>Sin fecha de radicado (${sinFecha.length}):</b> ` +
+      sinFecha.map((a) => `<span class="pill" style="background:${est(a.estado_intervencion)[1]}">${esc(a.radicado)}</span>`).join("") : "";
+    const filas = delAnio.slice().reverse().concat(sinFecha);
+    $("detsub").textContent = `${filas.length} en la lista (más recientes primero; al final los sin fecha)`;
+    $("filas").innerHTML = filas.map((a) => {
+      const d = a.fecha_radicado ? new Date(a.fecha_radicado) : null;
+      return `<tr data-dia="${d && d.getFullYear() === y ? `${d.getMonth()}-${d.getDate()}` : ""}"><td><b>${esc(a.radicado)}</b></td><td>${fmt(a.fecha_radicado)}</td>` +
+        `<td><span class="pill" style="background:${est(a.estado_intervencion)[1]}">${est(a.estado_intervencion)[0].toUpperCase()}</span></td>` +
+        `<td>${esc(a.cuadrilla_asignada || "—")}</td><td>${fmt(a.fecha_programacion)}</td><td>${esc(a.descripcion || "")}</td><td>${esc(a.motivo_devolucion || "")}</td></tr>`;
+    }).join("") || `<tr><td colspan="7" style="color:var(--suave)">Sin radicados.</td></tr>`;
+    document.querySelectorAll(".d.con").forEach((el) => el.onclick = () => {
+      const on = !el.classList.contains("sel");
+      document.querySelectorAll(".d.sel").forEach((x) => x.classList.remove("sel"));
+      document.querySelectorAll("tr.marca").forEach((x) => x.classList.remove("marca"));
+      if (!on) return;
+      el.classList.add("sel");
+      const trs = document.querySelectorAll(`tr[data-dia="${el.dataset.dia}"]`);
+      trs.forEach((x) => x.classList.add("marca")); trs[0] && trs[0].scrollIntoView({ behavior:"smooth", block:"center" });
+    });
+  }
+});
+</script>
+</body>
+</html>

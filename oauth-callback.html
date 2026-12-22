@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Iniciando sesión…</title></head>
+<body>
+<!-- Ventana de inicio de sesión (popup) del calendario cuando va dentro de la app de Experience Builder. -->
+<script>
+  const msg = { type: "arcgis:auth:hash", hash: location.hash, search: location.search };
+  try {
+    if (window.opener) {
+      if (window.opener.require) {
+        window.opener.require(["esri/identity/IdentityManager"], (im) => im.setOAuthResponseHash ? im.setOAuthResponseHash(location.hash) : null);
+      }
+      window.opener.postMessage({ type: "arcgis:auth:location:search", search: location.search, hash: location.hash }, location.origin);
+      window.opener.postMessage({ type: "arcgis:auth:hash", hash: location.hash }, location.origin);
+    }
+  } catch (e) {}
+  setTimeout(() => window.close(), 300);
+</script>
+</body></html>
