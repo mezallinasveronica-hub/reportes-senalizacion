@@ -604,8 +604,12 @@ require(["esri/identity/OAuthInfo", "esri/identity/IdentityManager", "esri/reque
         r.fila = { fecha: r.h.fecha_intervencion, codigo: a.codigo_interno || "N/A", descripcion: titulo(desc), familia: r.familia,
           doble: /^DUP/i.test(ts), longitud: r.h.longitud ?? null, ancho: r.h.ancho ?? null, area: r.h.area_m2 ?? null,
           cantidad: (() => { const v = r.h.cantidad ?? r.h.longitud_intervenida;   // 2026-12-18: 0 queda 0 (antes pasaba a 1); vacío = 1 (2 si es dúplex)
-            return v === null || v === undefined || v === "" ? (/^DUP/i.test(ts) ? 2 : 1) : Number(v); })(),
-          unidad: unidadDe(r.h, r.t),
+            if (v !== null && v !== undefined && v !== "") return Number(v);
+            // 2026-12-22: vacío en el historial -> la cantidad del elemento (un paso peatonal de 12,39 m² salía como 1 m²)
+            const ce = Number(a.cantidad);
+            if ([11, 12, 13].includes(r.t) && ce > 0) return ce;
+            return /^DUP/i.test(ts) ? 2 : 1; })(),
+          unidad: unidadDe(r.h.unidad_cantidad ? r.h : { ...r.h, unidad_cantidad: a.unidad_cantidad }, r.t),
           direccion: a.direccion_ubicacion || "", waypoint: waypoint(r.p), barrio: r.barrio, zona: r.zona,
           patologia: titulo(r.h.tipo_trabajo ? et("tipo_trabajo", r.h.tipo_trabajo) : et("tipo_intervencion", r.h.tipo_intervencion)), detalle: titulo(et("clase_gasto", r.h.clase_gasto || CLASE_GASTO[r.h.tipo_intervencion] || "")),
           tipo: r.h.tipo_intervencion || "", tipoTxt: et("tipo_intervencion", r.h.tipo_intervencion), pintura: et("pintura_demarcacion", a.pintura_demarcacion), radicado: r.h.radicado || "", cuadrilla: r.h.cuadrilla || "",
